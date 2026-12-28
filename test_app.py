@@ -85,3 +85,18 @@ def test_company_without_a_figure_is_left_out():
     [chart] = page.tabs[1].get("arrow_vega_lite_chart")
     bars = pa.ipc.open_stream(chart.proto.datasets[0].data.data).read_pandas()
     assert "SFR" not in set(bars["ticker"])
+
+
+def test_company_chart_shows_the_currency():
+    page = open_page()
+    for ticker, currency in [("BHP", "USD million"), ("NST", "AUD million"), ("KIO", "ZAR million")]:
+        page.tabs[0].selectbox[0].select(ticker).run()
+        [chart] = page.tabs[0].get("arrow_vega_lite_chart")
+        assert json.loads(chart.proto.spec)["encoding"]["y"]["title"] == currency
+
+
+def test_margins_are_ranked_best_first():
+    page = open_page()
+    [ranking] = page.tabs[1].dataframe
+    assert ranking.value["std_value"].is_monotonic_decreasing
+    assert "ratio_warning" in ranking.value  # some margins are not a fair comparison
