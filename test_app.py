@@ -132,3 +132,9 @@ def test_what_a_company_produces():
         "copper", "energy coal", "gold", "iron ore", "steelmaking coal", "uranium",
     ]
     assert set(produces.value["fiscal_year"]) == {2026}  # newest year only
+
+
+def test_card_titles():
+    company_tab, industry_tab = open_page().tabs
+    assert [title.value.lower() for title in company_tab.subheader] == ["revenue and ebitda", "what it produces"]
+    assert [title.value for title in industry_tab.subheader] == ["Output by company", "EBITDA margin (%)"]

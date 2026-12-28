@@ -82,7 +82,16 @@ with industry_tab:
     output = output.drop_duplicates("ticker", keep="last")  # newest year only, or 5 years would stack into one bar
     output = output.dropna(subset=["std_value"])  # no figure is not zero, so leave the company out
     unit = output["std_unit"].iloc[0]  # column first, then row; 0 = first row, as all rows share one unit
-    st.bar_chart(output, x="ticker", y="std_value", x_label="Company", y_label=unit)  # no quotes, so it shows kt, Mt or koz, not the word "unit"
-    st.subheader("EBITDA margin (%)")
-    ranking = table.sort_values("std_value", ascending=False)  # False = biggest first, so the best margin is at the top
-    st.dataframe(ranking[["ticker", "fiscal_year", "std_value", "ratio_warning"]], hide_index=True)  # the warning says when a margin is not a fair comparison
+
+    left, right = st.columns(2)
+
+    with left.container(border=True):
+        st.subheader("Output by company")
+        st.bar_chart(output, x="ticker", y="std_value", x_label="Company", y_label=unit)  # no quotes, so it shows kt, Mt or koz, not the word "unit"
+
+    with right.container(border=True):
+        st.subheader("EBITDA margin (%)")
+        ranking = table.sort_values("std_value", ascending=False)  # False = biggest first, so the best margin is at the top
+        st.dataframe(ranking[["ticker", "fiscal_year", "std_value", "ratio_warning"]], hide_index=True)  # the warning says when a margin is not a fair comparison
+
+
