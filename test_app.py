@@ -28,9 +28,10 @@ def test_newest_year_only():
 
 
 def test_table_is_only_on_the_industry_tab():
-    company, industry = open_page().tabs
-    assert (company.label, industry.label) == ("Company", "Industry")
-    assert not company.dataframe
+    company_tab, industry_tab = open_page().tabs
+    assert (company_tab.label, industry_tab.label) == ("Company", "Industry")
+    assert not [t for t in company_tab.dataframe if "ratio_warning" in t.value]
+    assert len(industry_tab.dataframe) == 1
 
 
 def test_pick_a_company():
@@ -100,3 +101,24 @@ def test_margins_are_ranked_best_first():
     [ranking] = page.tabs[1].dataframe
     assert ranking.value["std_value"].is_monotonic_decreasing
     assert "ratio_warning" in ranking.value  # some margins are not a fair comparison
+
+
+def test_headline_numbers():
+    page = open_page()
+    page.tabs[0].selectbox[0].select("BHP").run()
+    assert [tile.value for tile in page.tabs[0].metric][:3] == ["58,760", "32,947", "56.1%"]
+    for ticker in page.tabs[0].selectbox[0].options:
+        page.tabs[0].selectbox[0].select(ticker).run()
+        assert not page.exception, ticker
+
+
+def test_net_debt_label():
+    page = open_page()
+    for ticker, label, value in [
+        ("BHP", "Net debt", "8,694"),
+        ("NEM", "Net cash", "2,058"),  # more cash than debt
+        ("CIA", "Net debt", "Not published"),
+    ]:
+        page.tabs[0].selectbox[0].select(ticker).run()
+        tile = page.tabs[0].metric[3]
+        assert (tile.label, tile.value) == (label, value)

@@ -1,6 +1,7 @@
 import pandas as pd
 import streamlit as st
-from mining_data import load
+from mining_data import get, load
+
 
 # The research data has tickers only, so names and peer groups are set here
 COMPANIES = {
@@ -45,6 +46,22 @@ with company_tab:
     st.caption(COMPANIES[ticker][1])  # 1 = second part, the main commodity
     financials = pd.DataFrame(load(ticker = ticker, metric=["revenue", "ebitda"]))  # one company, all 5 years
     money = financials["std_unit"].iloc[0]  # currency differs by company, e.g. Kumba reports in rand
+    latest = financials["fiscal_year"].max()  # newest year differs by company, 2025 or 2026
+    revenue = get(ticker, "revenue", latest)  # get = one number, load = a whole table
+    ebitda = get(ticker, "ebitda", latest)
+    margin = get(ticker, "ebitda_margin", latest)
+    col1, col2, col3, col4 = st.columns(4)
+    col1.metric("Revenue", f"{revenue:,.0f}")  # ,.0f = commas, no decimals
+    col2.metric("EBITDA", f"{ebitda:,.0f}")
+    col3.metric("EBITDA margin", f"{margin:.1f}%")
+    net_debt=get(ticker,"net_debt",latest)
+    if net_debt is None:  # check this first, None can't be compared with 0
+        col4.metric("Net debt", "Not published")
+    elif net_debt<0:
+        col4.metric("Net cash", f"{-net_debt:,.0f}")  # below 0 = more cash than debt, so the label and the sign both flip
+    else:
+        col4.metric ("Net debt", f"{net_debt:,.0f}")
+    st.caption(f"Financial year {latest}, {money}")  # money has to be made above this line
     st.subheader("Revenue and Ebitda")
     st.bar_chart(financials, x="fiscal_year", y="std_value", color = "metric", stack =False, x_label="Financial year", y_label=money)  # side by side, because EBITDA is already part of revenue
 
