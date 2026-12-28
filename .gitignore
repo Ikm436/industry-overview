@@ -3,3 +3,5 @@ __pycache__/
 *.docx
 media/
 *.md.tmp
+.venv/
+.pytest_cache/

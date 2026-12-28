@@ -1,0 +1,4 @@
+mining-data @ git+https://github.com/Ikm436/mining-research.git
+pandas==2.3.3
+pytest==8.4.2
+streamlit==1.50.0
