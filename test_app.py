@@ -1,4 +1,6 @@
 """Run: .venv/bin/python -m pytest"""
+import json
+
 import pyarrow as pa
 import pytest
 from mining_data import load
@@ -51,3 +53,35 @@ def test_chart_of_revenue_and_ebitda():
     bars = pa.ipc.open_stream(chart.proto.datasets[0].data.data).read_pandas()
     assert len(bars) == 10  # 5 years x 2 measures
     assert {58760, 32947} <= set(bars["std_value"])  # BHP's 2026 revenue and EBITDA
+
+
+def test_chart_of_output_by_company():
+    page = open_page()
+    page.tabs[1].selectbox[0].select("iron ore").run()
+    [chart] = page.tabs[1].get("arrow_vega_lite_chart")
+    bars = pa.ipc.open_stream(chart.proto.datasets[0].data.data).read_pandas()
+    assert len(bars) == 7  # one bar for each iron ore producer
+    assert bars.set_index("ticker")["std_value"]["VALE"] == pytest.approx(336.1)
+
+
+def test_every_commodity_can_be_picked():
+    page = open_page()
+    for commodity in page.tabs[1].selectbox[0].options:
+        page.tabs[1].selectbox[0].select(commodity).run()
+        assert not page.exception, commodity
+
+
+def test_output_chart_shows_the_unit():
+    page = open_page()
+    for commodity, unit in [("iron ore", "Mt"), ("gold", "koz"), ("uranium", "t")]:
+        page.tabs[1].selectbox[0].select(commodity).run()
+        [chart] = page.tabs[1].get("arrow_vega_lite_chart")
+        assert json.loads(chart.proto.spec)["encoding"]["y"]["title"] == unit
+
+
+def test_company_without_a_figure_is_left_out():
+    page = open_page()
+    page.tabs[1].selectbox[0].select("gold").run()
+    [chart] = page.tabs[1].get("arrow_vega_lite_chart")
+    bars = pa.ipc.open_stream(chart.proto.datasets[0].data.data).read_pandas()
+    assert "SFR" not in set(bars["ticker"])

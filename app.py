@@ -44,8 +44,15 @@ with company_tab:
     st.header(COMPANIES[ticker][0])  # 0 = first part, the name 
     st.caption(COMPANIES[ticker][1])  # 1 = second part, the main commodity
     financials = pd.DataFrame(load(ticker = ticker, metric=["revenue", "ebitda"]))  # one company, all 5 years
+    
+    
     st.bar_chart(financials, x="fiscal_year", y="std_value", color = "metric", stack =False)  # side by side, because EBITDA is already part of revenue
 
 with industry_tab:
-    commodity = st.selectbox("Commodity", COMMODITIES)  # not used yet, the output chart will need it
+    commodity = st.selectbox("Commodity", COMMODITIES)  # saves the one picked, used on the next line
+    output = pd.DataFrame(load(metric="production", asset="group", commodity=commodity))  # "group" = whole company, not one mine
+    output = output.drop_duplicates("ticker", keep="last")  # newest year only, or 5 years would stack into one bar
+    output = output.dropna(subset=["std_value"])  # no figure is not zero, so leave the company out
+    unit = output["std_unit"].iloc[0]  # column first, then row; 0 = first row, as all rows share one unit
+    st.bar_chart(output, x="ticker", y="std_value", x_label="Company", y_label=unit)  # no quotes, so it shows kt, Mt or koz, not the word "unit"
     st.dataframe(table)  # indented under industry_tab, so it only shows there
