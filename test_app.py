@@ -33,3 +33,11 @@ def test_two_pages():
     assert page.button_group, "there is no switch on the page yet"
     assert not page.dataframe, "the comparison table should only be on the Industry page"
     assert open_page("Industry").dataframe
+
+
+def test_pick_a_company():
+    page = open_page("Company")
+    page.button_group[0].set_value(["Company"])  # Streamlit's tester forgets the switch is a list after one run
+    page.selectbox[0].select("FMG").run()
+    assert not page.exception, page.exception[0].message
+    assert page.header[0].value == "Fortescue"

@@ -34,6 +34,9 @@ table = table.drop_duplicates("ticker", keep="last")  # last = newest year; the 
 view = st.segmented_control("View", ["Company", "Industry"], default="Company")  # default = the page shown first
 
 if view == "Company":
-    st.write("Company page goes here")
+    ticker = st.selectbox("Company", COMPANIES)  # shows the 18 tickers, saves the one picked
+    st.header(COMPANIES[ticker][0])  # 0 = first part, the name
+    st.caption(COMPANIES[ticker][1])  # 1 = second part, the main commodity
+
 else:
     st.dataframe(table)  # indented under else, so it only shows on the Industry page
