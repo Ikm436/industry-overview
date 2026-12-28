@@ -138,3 +138,11 @@ def test_card_titles():
     company_tab, industry_tab = open_page().tabs
     assert [title.value.lower() for title in company_tab.subheader] == ["revenue and ebitda", "what it produces"]
     assert [title.value for title in industry_tab.subheader] == ["Output by company", "EBITDA margin (%)"]
+
+
+def test_tables_have_readable_headings():
+    for tab in open_page().tabs:
+        [table] = tab.dataframe
+        labels = json.loads(table.proto.columns)
+        for column in table.value.columns:
+            assert "_" not in labels[column]["label"], column

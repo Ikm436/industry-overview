@@ -72,7 +72,12 @@ with company_tab:
         produces = pd.DataFrame(load(ticker=ticker, metric="production", asset="group"))
         produces = produces.drop_duplicates("commodity", keep="last")  # one row for each commodity, its newest year
         produces = produces.dropna(subset=["std_value"])  # e.g. South32 sold its steelmaking coal mines
-        st.dataframe(produces[["commodity", "std_value", "std_unit", "fiscal_year"]], hide_index=True)
+        st.dataframe(produces[["commodity", "std_value", "std_unit", "fiscal_year"]], hide_index=True, column_config={
+            "commodity": "Commodity",
+            "std_value": st.column_config.NumberColumn("Output", format="%.1f"),
+            "std_unit": "Unit",
+            "fiscal_year": "Year",
+        })  # left = name in the data, right = name people see
 
 
 
@@ -92,6 +97,11 @@ with industry_tab:
     with right.container(border=True):
         st.subheader("EBITDA margin (%)")
         ranking = table.sort_values("std_value", ascending=False)  # False = biggest first, so the best margin is at the top
-        st.dataframe(ranking[["ticker", "fiscal_year", "std_value", "ratio_warning"]], hide_index=True)  # the warning says when a margin is not a fair comparison
+        st.dataframe(ranking[["ticker", "fiscal_year", "std_value", "ratio_warning"]], hide_index=True, column_config={
+            "ticker": "Company",
+            "fiscal_year": "Year",
+            "std_value": st.column_config.NumberColumn("Margin", format="%.1f%%"),
+            "ratio_warning": "Warning",
+        })  # the warning says when a margin is not a fair comparison
 
 
