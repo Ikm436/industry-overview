@@ -122,3 +122,13 @@ def test_net_debt_label():
         page.tabs[0].selectbox[0].select(ticker).run()
         tile = page.tabs[0].metric[3]
         assert (tile.label, tile.value) == (label, value)
+
+
+def test_what_a_company_produces():
+    page = open_page()
+    page.tabs[0].selectbox[0].select("BHP").run()
+    [produces] = page.tabs[0].dataframe
+    assert sorted(produces.value["commodity"]) == [
+        "copper", "energy coal", "gold", "iron ore", "steelmaking coal", "uranium",
+    ]
+    assert set(produces.value["fiscal_year"]) == {2026}  # newest year only

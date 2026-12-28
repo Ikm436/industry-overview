@@ -65,6 +65,14 @@ with company_tab:
     st.subheader("Revenue and Ebitda")
     st.bar_chart(financials, x="fiscal_year", y="std_value", color = "metric", stack =False, x_label="Financial year", y_label=money)  # side by side, because EBITDA is already part of revenue
 
+    st.subheader("What it produces")
+    produces = pd.DataFrame(load(ticker=ticker, metric="production", asset="group"))
+    produces = produces.drop_duplicates("commodity", keep="last")  # one row for each commodity, its newest year
+    produces = produces.dropna(subset=["std_value"])  # e.g. South32 sold its steelmaking coal mines
+    st.dataframe(produces[["commodity", "std_value", "std_unit", "fiscal_year"]], hide_index=True)
+
+
+
 with industry_tab:
     commodity = st.selectbox("Commodity", COMMODITIES)  # saves the one picked, used on the next line
     output = pd.DataFrame(load(metric="production", asset="group", commodity=commodity))  # "group" = whole company, not one mine
