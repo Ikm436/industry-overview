@@ -2,14 +2,14 @@
 
 A dashboard that gives insights into the mining industry: how the sector works, who the key players and leaders are, and what moves them. The data covers 18 listed miners over five financial years.
 
-The figures and ratios come from my [mining-research](https://github.com/Ikm436/mining-research) repository, where every number links to a company filing.
+This repository is the front end: the pages, dropdowns and charts, built in Python with Streamlit. The figures and ratios come from my [mining-research](https://github.com/Ikm436/mining-research) repository, where every number links to a company filing.
 
 Mining is the first industry.
 
 ## Status
 
 - Industry page: in progress. Shows each company's latest EBITDA margin.
-- Company page: next.
+- Company page: in progress. Pick a company to see its name and main commodity. Five years of revenue and EBITDA are next.
 
 ## Run it
 
