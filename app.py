@@ -24,6 +24,12 @@ COMPANIES = {
     "VALE": ("Vale", "Iron ore"),
 }
 
+# Every commodity in the research data, spelled the same way. Most companies first
+COMMODITIES = [
+    "copper", "gold", "iron ore", "silver", "molybdenum", "nickel", "zinc", "alumina", "aluminium",
+    "steelmaking coal", "bauxite", "energy coal", "lead", "lithium", "manganese", "uranium",
+]
+
 st.set_page_config(page_title="Mining industry overview", layout="wide")
 st.title("Mining industry overview")
 
@@ -31,12 +37,15 @@ table = pd.DataFrame(load(metric="ebitda_margin"))  # the ratio (%), not "ebitda
 
 table = table.drop_duplicates("ticker", keep="last")  # last = newest year; the default keeps the oldest
 
-view = st.segmented_control("View", ["Company", "Industry"], default="Company")  # default = the page shown first
+company_tab, industry_tab = st.tabs(["Company", "Industry"])  # one variable per tab
 
-if view == "Company":
+with company_tab:
     ticker = st.selectbox("Company", COMPANIES)  # shows the 18 tickers, saves the one picked
-    st.header(COMPANIES[ticker][0])  # 0 = first part, the name
+    st.header(COMPANIES[ticker][0])  # 0 = first part, the name 
     st.caption(COMPANIES[ticker][1])  # 1 = second part, the main commodity
+    financials = pd.DataFrame(load(ticker = ticker, metric=["revenue", "ebitda"]))  # one company, all 5 years
+    st.bar_chart(financials, x="fiscal_year", y="std_value", color = "metric", stack =False)  # side by side, because EBITDA is already part of revenue
 
-else:
-    st.dataframe(table)  # indented under else, so it only shows on the Industry page
+with industry_tab:
+    commodity = st.selectbox("Commodity", COMMODITIES)  # not used yet, the output chart will need it
+    st.dataframe(table)  # indented under industry_tab, so it only shows there
