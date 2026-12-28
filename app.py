@@ -62,14 +62,17 @@ with company_tab:
     else:
         col4.metric ("Net debt", f"{net_debt:,.0f}")
     st.caption(f"Financial year {latest}, {money}")  # money has to be made above this line
-    st.subheader("Revenue and Ebitda")
-    st.bar_chart(financials, x="fiscal_year", y="std_value", color = "metric", stack =False, x_label="Financial year", y_label=money)  # side by side, because EBITDA is already part of revenue
+    left,right = st.columns(2)  # two cards side by side, the indent decides what goes in each
+    with left.container(border = True ):
+        st.subheader("Revenue and Ebitda")
+        st.bar_chart(financials, x="fiscal_year", y="std_value", color = "metric", stack =False, x_label="Financial year", y_label=money)  # side by side, because EBITDA is already part of revenue
 
-    st.subheader("What it produces")
-    produces = pd.DataFrame(load(ticker=ticker, metric="production", asset="group"))
-    produces = produces.drop_duplicates("commodity", keep="last")  # one row for each commodity, its newest year
-    produces = produces.dropna(subset=["std_value"])  # e.g. South32 sold its steelmaking coal mines
-    st.dataframe(produces[["commodity", "std_value", "std_unit", "fiscal_year"]], hide_index=True)
+    with right.container(border= True):
+        st.subheader("What it produces")
+        produces = pd.DataFrame(load(ticker=ticker, metric="production", asset="group"))
+        produces = produces.drop_duplicates("commodity", keep="last")  # one row for each commodity, its newest year
+        produces = produces.dropna(subset=["std_value"])  # e.g. South32 sold its steelmaking coal mines
+        st.dataframe(produces[["commodity", "std_value", "std_unit", "fiscal_year"]], hide_index=True)
 
 
 
