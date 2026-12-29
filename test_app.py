@@ -38,13 +38,13 @@ def test_pick_a_company():
     page = open_page()
     page.tabs[0].selectbox[0].select("FMG").run()
     assert not page.exception, page.exception[0].message
-    assert page.header[0].value == "Fortescue"
+    assert page.tabs[0].caption[0].value == "FY26 revenue USD 17.0bn"
 
 
 def test_dropdown_has_every_commodity_in_the_data():
     _, industry = open_page().tabs
     in_data = {row["commodity"] for row in load()} - {"group"}  # "group" means the whole company
-    assert set(industry.selectbox[0].options) == in_data
+    assert {name.lower() for name in industry.selectbox[0].options} == in_data
 
 
 def test_chart_of_revenue_and_ebitda():
@@ -67,7 +67,7 @@ def test_chart_of_output_by_company():
 
 def test_every_commodity_can_be_picked():
     page = open_page()
-    for commodity in page.tabs[1].selectbox[0].options:
+    for commodity in {row["commodity"] for row in load()} - {"group"}:
         page.tabs[1].selectbox[0].select(commodity).run()
         assert not page.exception, commodity
 
@@ -107,7 +107,7 @@ def test_headline_numbers():
     page = open_page()
     page.tabs[0].selectbox[0].select("BHP").run()
     assert [tile.value for tile in page.tabs[0].metric][:3] == ["58,760", "32,947", "56.1%"]
-    for ticker in page.tabs[0].selectbox[0].options:
+    for ticker in {row["ticker"] for row in load()}:
         page.tabs[0].selectbox[0].select(ticker).run()
         assert not page.exception, ticker
 

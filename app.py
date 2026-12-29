@@ -32,7 +32,7 @@ COMMODITIES = [
 ]
 
 st.set_page_config(page_title="Mining industry overview", layout="wide")
-st.title("Mining industry overview")
+st.html("style.css")  # loads the look of the page: the switch and the big name
 
 table = pd.DataFrame(load(metric="ebitda_margin"))  # the ratio (%), not "ebitda", which is the dollar amount
 
@@ -41,15 +41,14 @@ table = table.drop_duplicates("ticker", keep="last")  # last = newest year; the 
 company_tab, industry_tab = st.tabs(["Company", "Industry"])  # one variable per tab
 
 with company_tab:
-    ticker = st.selectbox("Company", COMPANIES)  # shows the 18 tickers, saves the one picked
-    st.header(COMPANIES[ticker][0])  # 0 = first part, the name 
-    st.caption(COMPANIES[ticker][1])  # 1 = second part, the main commodity
+    ticker = st.selectbox("Company", COMPANIES, format_func=lambda t: COMPANIES[t][0], label_visibility="collapsed")  # shows the name, still saves the ticker
     financials = pd.DataFrame(load(ticker = ticker, metric=["revenue", "ebitda"]))  # one company, all 5 years
     money = financials["std_unit"].iloc[0]  # currency differs by company, e.g. Kumba reports in rand
     latest = financials["fiscal_year"].max()  # newest year differs by company, 2025 or 2026
     revenue = get(ticker, "revenue", latest)  # get = one number, load = a whole table
     ebitda = get(ticker, "ebitda", latest)
     margin = get(ticker, "ebitda_margin", latest)
+    st.caption(f"FY{latest % 100} revenue {money[:3]} {revenue / 1000:.1f}bn")  # % 100 = last two digits, / 1000 = millions to billions
     col1, col2, col3, col4 = st.columns(4)
     col1.metric("Revenue", f"{revenue:,.0f}")  # ,.0f = commas, no decimals
     col2.metric("EBITDA", f"{ebitda:,.0f}")
@@ -82,7 +81,7 @@ with company_tab:
 
 
 with industry_tab:
-    commodity = st.selectbox("Commodity", COMMODITIES)  # saves the one picked, used on the next line
+    commodity = st.selectbox("Commodity", COMMODITIES, format_func=str.capitalize, label_visibility="collapsed")  # shows Copper, still saves copper
     output = pd.DataFrame(load(metric="production", asset="group", commodity=commodity))  # "group" = whole company, not one mine
     output = output.drop_duplicates("ticker", keep="last")  # newest year only, or 5 years would stack into one bar
     output = output.dropna(subset=["std_value"])  # no figure is not zero, so leave the company out

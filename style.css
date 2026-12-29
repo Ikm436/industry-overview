@@ -1,0 +1,23 @@
+/* Less empty space at the top of the page */
+.block-container { padding-top: 5rem; }
+
+/* Company | Industry: the tabs, shown as a switch at the top right */
+.stTabs { position: relative; }
+.stTabs [data-baseweb="tab-list"] { position: absolute; top: 0; right: 0; z-index: 1; gap: 0; padding: 4px; border-radius: 10px; background: #262528; }
+.stTabs [data-baseweb="tab"] { height: 40px; padding: 0 16px; border-radius: 8px; color: #a3a1a9; }
+.stTabs [data-baseweb="tab"] p { font-size: 1rem; font-weight: 600; }
+.stTabs [aria-selected="true"] { background: #353439; color: #eaeaea; }
+.stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] { display: none; }
+
+/* The big name at the top is the dropdown */
+.stTabs .stSelectbox { max-width: 65%; }
+.stTabs .stSelectbox [data-baseweb="select"] > div { width: fit-content; max-width: 100%; height: 3.25rem; background: none; border-color: transparent; font-size: 2rem; font-weight: 600; }
+.stTabs .stSelectbox [data-baseweb="select"] > div:focus-within { border-color: #c78f58; }
+.stTabs .stSelectbox [data-baseweb="select"] > div > div:first-child { height: 100%; padding: 0; }
+.stTabs .stSelectbox [data-baseweb="select"] > div > div:first-child > div { line-height: 3.25rem; height: 100%; max-height: none; padding: 0; }
+
+/* Narrow windows: put the switch above the name */
+@media (max-width: 640px) {
+  .stTabs [data-baseweb="tab-list"] { position: static; width: fit-content; }
+  .stTabs .stSelectbox { max-width: 100%; }
+}
