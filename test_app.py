@@ -142,12 +142,13 @@ def test_net_debt_line():
 def test_revenue_split():
     page = open_page()
     for ticker, year, shares in [
-        ("BHP", "FY26", {"copper": 44, "iron ore": 40, "steelmaking coal": 7, "energy coal": 3}),  # uranium was last published for FY23
-        ("RIO", "FY24", {"copper": 9}),  # newest split is older than the newest revenue
+        ("BHP", "FY26", ["Copper 44%", "Iron ore 40%", "Steelmaking coal 7%", "Energy coal 3%", "Not broken out 6%"]),  # uranium was last published for FY23
+        ("EVN", "FY26", ["Gold 78%", "Copper 22%"]),  # already adds up to 100
+        ("RIO", "FY24", ["Copper 9%", "Not broken out 91%"]),  # newest split is older than the newest revenue
     ]:
         page.tabs[0].selectbox[0].select(ticker).run()
         assert page.tabs[0].caption[-1].value == f"{year}, share of revenue"
-        assert page.tabs[0].dataframe[0].value.set_index("commodity")["std_value"].to_dict() == shares
+        assert list(page.tabs[0].dataframe[0].value["label"]) == shares
     page.tabs[0].selectbox[0].select("ABX").run()
     assert page.tabs[0].markdown[-1].value == "No percentage split published"
 

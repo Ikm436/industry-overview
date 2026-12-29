@@ -100,7 +100,12 @@ with company_tab:
             split_year = split["fiscal_year"].max()  # can be older than latest, e.g. Rio Tinto 2024
             split = split[split["fiscal_year"] == split_year]  # one year only, a mix of years wouldn't add up to 100
             st.caption(f"FY{split_year % 100}, share of revenue")
-            st.dataframe(split[["commodity", "std_value"]], hide_index=True)
+            split = split[["commodity", "std_value"]].sort_values("std_value", ascending=False)  # biggest first
+            rest = 100 - split["std_value"].sum()
+            if rest > 0:  # so the split never looks more complete than it is
+                split.loc["rest"] = ["not broken out", rest]  # adds a row at the bottom
+            split["label"] = split["commodity"].str.capitalize() + " " + split["std_value"].map("{:g}%".format)  # :g drops spare zeros, 44.0 becomes 44
+            st.dataframe(split[["label"]], hide_index=True)
 
     with right.container(border= True):
         st.subheader("What it produces")
