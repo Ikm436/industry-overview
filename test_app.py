@@ -103,6 +103,17 @@ def test_margins_are_ranked_best_first():
     assert "ratio_warning" in ranking.value  # some margins are not a fair comparison
 
 
+def test_summary_sentence():
+    page = open_page()
+    for ticker, summary in [
+        ("BHP", "Revenue rose 15% in FY26, and EBITDA margin rose from 51% to 56%"),
+        ("CIA", "Revenue rose 10% in FY26, and EBITDA margin fell from 29% to 28%"),
+        ("FMG", "Revenue rose 9% in FY26, and EBITDA margin stayed at 51%"),
+    ]:
+        page.tabs[0].selectbox[0].select(ticker).run()
+        assert page.tabs[0].markdown[0].value == summary
+
+
 def test_headline_numbers():
     page = open_page()
     page.tabs[0].selectbox[0].select("BHP").run()

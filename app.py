@@ -66,6 +66,17 @@ with company_tab:
     with left.container(border = True ):
         st.subheader("Key financials")
         st.caption(f"{money[:3]} billion")
+        old_revenue = get(ticker, "revenue", latest - 1)  # the year before, to compare with
+        old_margin = get(ticker, "ebitda_margin", latest - 1)
+        growth = ((revenue / old_revenue)-1) * 100  # - 1 leaves only the extra part: 115% of last year = 15% growth
+        direction = "rose" if growth > 0 else "fell"  # a whole if on one line
+        if round(margin) == round(old_margin):  # e.g. Fortescue, 51.1 to 50.9, would read "fell from 51% to 51%"
+            change = f"stayed at {margin:.0f}%"
+        elif margin > old_margin:
+            change = f"rose from {old_margin:.0f}% to {margin:.0f}%"
+        else:
+            change = f"fell from {old_margin:.0f}% to {margin:.0f}%"
+        st.write(f"Revenue {direction} {abs(growth):.0f}% in FY{latest % 100}, and EBITDA margin {change}")  # abs drops the minus sign, "fell" already says it
         recent = financials[financials["fiscal_year"] > latest - 3].copy()  # newest 3 years only; copy so financials stays as it was
         recent["billions"] = recent["std_value"] / 1000  # millions to billions
         recent["name"] = recent["metric"].map({"revenue": "Revenue", "ebitda": "EBITDA"})  # names people see in the legend
