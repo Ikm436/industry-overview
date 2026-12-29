@@ -1,0 +1,10 @@
+[theme]
+base = "dark"
+font = "'IBM Plex Sans':https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+backgroundColor = "#18181a"
+secondaryBackgroundColor = "#262528"
+dataframeHeaderBackgroundColor = "#262528"
+borderColor = "#2f2f31"
+textColor = "#eaeaea"
+primaryColor = "#c78f58"
+chartCategoricalColors = ["#c78f58", "#4c4a51"]
