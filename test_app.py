@@ -52,8 +52,9 @@ def test_chart_of_revenue_and_ebitda():
     page.tabs[0].selectbox[0].select("BHP").run()
     [chart] = page.tabs[0].get("arrow_vega_lite_chart")
     bars = pa.ipc.open_stream(chart.proto.datasets[0].data.data).read_pandas()
-    assert len(bars) == 10  # 5 years x 2 measures
-    assert {58760, 32947} <= set(bars["std_value"])  # BHP's 2026 revenue and EBITDA
+    assert set(bars["year"]) == {"FY24", "FY25", "FY26"} and len(bars) == 6  # newest 3 years x 2 measures
+    newest = bars[bars["year"] == "FY26"].set_index("name")["billions"]
+    assert newest.to_dict() == {"Revenue": 58.76, "EBITDA": 32.947}
 
 
 def test_chart_of_output_by_company():
@@ -90,10 +91,9 @@ def test_company_without_a_figure_is_left_out():
 
 def test_company_chart_shows_the_currency():
     page = open_page()
-    for ticker, currency in [("BHP", "USD million"), ("NST", "AUD million"), ("KIO", "ZAR million")]:
+    for ticker, currency in [("BHP", "USD billion"), ("NST", "AUD billion"), ("KIO", "ZAR billion")]:
         page.tabs[0].selectbox[0].select(ticker).run()
-        [chart] = page.tabs[0].get("arrow_vega_lite_chart")
-        assert json.loads(chart.proto.spec)["encoding"]["y"]["title"] == currency
+        assert currency in [caption.value for caption in page.tabs[0].caption]
 
 
 def test_margins_are_ranked_best_first():
@@ -136,7 +136,7 @@ def test_what_a_company_produces():
 
 def test_card_titles():
     company_tab, industry_tab = open_page().tabs
-    assert [title.value.lower() for title in company_tab.subheader] == ["revenue and ebitda", "what it produces"]
+    assert [title.value.lower() for title in company_tab.subheader] == ["key financials", "what it produces"]
     assert [title.value for title in industry_tab.subheader] == ["Output by company", "EBITDA margin (%)"]
 
 

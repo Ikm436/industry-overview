@@ -1,3 +1,4 @@
+import altair as alt
 import pandas as pd
 import streamlit as st
 from mining_data import get, load
@@ -63,8 +64,21 @@ with company_tab:
     st.caption(f"Financial year {latest}, {money}")  # money has to be made above this line
     left,right = st.columns(2)  # two cards side by side, the indent decides what goes in each
     with left.container(border = True ):
-        st.subheader("Revenue and Ebitda")
-        st.bar_chart(financials, x="fiscal_year", y="std_value", color = "metric", stack =False, x_label="Financial year", y_label=money)  # side by side, because EBITDA is already part of revenue
+        st.subheader("Key financials")
+        st.caption(f"{money[:3]} billion")
+        recent = financials[financials["fiscal_year"] > latest - 3].copy()  # newest 3 years only; copy so financials stays as it was
+        recent["billions"] = recent["std_value"] / 1000  # millions to billions
+        recent["name"] = recent["metric"].map({"revenue": "Revenue", "ebitda": "EBITDA"})  # names people see in the legend
+        recent["year"] = "FY" + (recent["fiscal_year"] % 100).astype(str)  # 2026 becomes FY26
+        order = ["Revenue", "EBITDA"]  # revenue first, in the bars and the legend
+        bars = alt.Chart(recent).mark_bar(cornerRadiusEnd=3).encode(
+            x=alt.X("year", title=None, axis=alt.Axis(labelAngle=0)),
+            xOffset=alt.XOffset("name", sort=order),  # side by side, because EBITDA is already part of revenue
+            y=alt.Y("billions", axis=None),  # no axis, the numbers sit above the bars
+            color=alt.Color("name", title=None, scale=alt.Scale(domain=order, range=["#4c4a51", "#c78f58"]), legend=alt.Legend(orient="top")),
+        )
+        numbers = bars.mark_text(dy=-10, fontSize=14).encode(text=alt.Text("billions", format=".1f"), color=alt.value("#eaeaea"))
+        st.altair_chart(bars + numbers)  # + lays the numbers over the bars
 
     with right.container(border= True):
         st.subheader("What it produces")
