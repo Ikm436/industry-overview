@@ -90,6 +90,18 @@ with company_tab:
             balance = f"Net debt {money[:3]} {net_debt / 1000:.1f}bn"
         st.write(f":gray[Balance sheet] {balance}")  # :gray[...] makes those words grey
 
+    with right.container(border=True):
+        st.subheader("Revenue breakdown")
+        split = pd.DataFrame(load(ticker=ticker, metric="revenue_share"))  # % of revenue from each commodity
+        split = split.dropna(subset=["std_value"])  # some companies stopped publishing it, so newer years can be empty
+        if split.empty:
+            st.write("No percentage split published")
+        else:
+            split_year = split["fiscal_year"].max()  # can be older than latest, e.g. Rio Tinto 2024
+            split = split[split["fiscal_year"] == split_year]  # one year only, a mix of years wouldn't add up to 100
+            st.caption(f"FY{split_year % 100}, share of revenue")
+            st.dataframe(split[["commodity", "std_value"]], hide_index=True)
+
     with right.container(border= True):
         st.subheader("What it produces")
         produces = pd.DataFrame(load(ticker=ticker, metric="production", asset="group"))

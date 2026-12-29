@@ -136,13 +136,26 @@ def test_net_debt_line():
         ("CIA", "Net debt not published"),
     ]:
         page.tabs[0].selectbox[0].select(ticker).run()
-        assert page.tabs[0].markdown[-1].value == f":gray[Balance sheet] {balance}"
+        assert page.tabs[0].markdown[1].value == f":gray[Balance sheet] {balance}"
+
+
+def test_revenue_split():
+    page = open_page()
+    for ticker, year, shares in [
+        ("BHP", "FY26", {"copper": 44, "iron ore": 40, "steelmaking coal": 7, "energy coal": 3}),  # uranium was last published for FY23
+        ("RIO", "FY24", {"copper": 9}),  # newest split is older than the newest revenue
+    ]:
+        page.tabs[0].selectbox[0].select(ticker).run()
+        assert page.tabs[0].caption[-1].value == f"{year}, share of revenue"
+        assert page.tabs[0].dataframe[0].value.set_index("commodity")["std_value"].to_dict() == shares
+    page.tabs[0].selectbox[0].select("ABX").run()
+    assert page.tabs[0].markdown[-1].value == "No percentage split published"
 
 
 def test_what_a_company_produces():
     page = open_page()
     page.tabs[0].selectbox[0].select("BHP").run()
-    [produces] = page.tabs[0].dataframe
+    produces = page.tabs[0].dataframe[-1]
     assert sorted(produces.value["commodity"]) == [
         "copper", "energy coal", "gold", "iron ore", "steelmaking coal", "uranium",
     ]
@@ -151,7 +164,7 @@ def test_what_a_company_produces():
 
 def test_card_titles():
     company_tab, industry_tab = open_page().tabs
-    assert [title.value.lower() for title in company_tab.subheader] == ["key financials", "what it produces"]
+    assert [title.value.lower() for title in company_tab.subheader] == ["key financials", "revenue breakdown", "what it produces"]
     assert [title.value for title in industry_tab.subheader] == ["Output by company", "EBITDA margin (%)"]
 
 
