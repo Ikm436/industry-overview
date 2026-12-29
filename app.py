@@ -32,6 +32,13 @@ COMMODITIES = [
     "steelmaking coal", "bauxite", "energy coal", "lead", "lithium", "manganese", "uranium",
 ]
 
+# One colour per commodity, so copper is always copper-coloured
+COLOURS = {
+    "copper": "#c78f58", "iron ore": "#a5523f", "steelmaking coal": "#4a7ba6", "energy coal": "#cbd5e0", "gold": "#ecd566",
+    "silver": "#cbd5e0", "zinc": "#3a948b", "nickel": "#6fa3c9", "molybdenum": "#8379c4", "not broken out": "#3d3c42",
+    "aluminium": "#6fa3c9", "bauxite": "#e6d9c0", "alumina": "#5a5fb0", "lithium": "#8379c4",
+}
+
 st.set_page_config(page_title="Mining industry overview", layout="wide")
 st.html("style.css")  # loads the look of the page: the switch and the big name
 
@@ -92,20 +99,30 @@ with company_tab:
 
     with right.container(border=True):
         st.subheader("Revenue breakdown")
-        split = pd.DataFrame(load(ticker=ticker, metric="revenue_share"))  # % of revenue from each commodity
+        split = pd.DataFrame(load(ticker=ticker, metric=["revenue_share", "revenue_share_calculated"]))  # % of revenue from each commodity
         split = split.dropna(subset=["std_value"])  # some companies stopped publishing it, so newer years can be empty
+        if "revenue_share_calculated" in list(split["metric"]):  # worked out from sales; only South32 and Sandfire need the published one
+            split = split[split["metric"] == "revenue_share_calculated"]
         if split.empty:
             st.write("No percentage split published")
         else:
-            split_year = split["fiscal_year"].max()  # can be older than latest, e.g. Rio Tinto 2024
+            split_year = split["fiscal_year"].max()  # the newest year with a split
             split = split[split["fiscal_year"] == split_year]  # one year only, a mix of years wouldn't add up to 100
             st.caption(f"FY{split_year % 100}, share of revenue")
             split = split[["commodity", "std_value"]].sort_values("std_value", ascending=False)  # biggest first
-            rest = 100 - split["std_value"].sum()
+            split["std_value"] = split["std_value"].round(1)  # calculated shares are long, like 41.6695
+            rest = round(100 - split["std_value"].sum(), 1)
             if rest > 0:  # so the split never looks more complete than it is
                 split.loc["rest"] = ["not broken out", rest]  # adds a row at the bottom
             split["label"] = split["commodity"].str.capitalize() + " " + split["std_value"].map("{:g}%".format)  # :g drops spare zeros, 44.0 becomes 44
-            st.dataframe(split[["label"]], hide_index=True)
+            split["place"] = range(len(split))  # 0, 1, 2... keeps this order in the bar, so the grey piece stays last
+            colours = alt.Scale(domain=list(split["label"]), range=[COLOURS[name] for name in split["commodity"]])  # pairs each label with its colour
+            stripe = alt.Chart(split, height=65 + 22 * len(split)).mark_bar(size=18, stroke="#18181a", strokeWidth=2).encode(  # taller with more labels; the outline matches the page, so it looks like a gap
+                x=alt.X("std_value", axis=None, scale=alt.Scale(domain=[0, 100])),  # a full bar is always 100%
+                order="place",
+                color=alt.Color("label", title=None, scale=colours, legend=alt.Legend(orient="bottom", direction="vertical", labelFontSize=14)),
+            )
+            st.altair_chart(stripe)
 
     with right.container(border= True):
         st.subheader("What it produces")

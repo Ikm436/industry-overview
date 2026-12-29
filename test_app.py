@@ -50,7 +50,7 @@ def test_dropdown_has_every_commodity_in_the_data():
 def test_chart_of_revenue_and_ebitda():
     page = open_page()
     page.tabs[0].selectbox[0].select("BHP").run()
-    [chart] = page.tabs[0].get("arrow_vega_lite_chart")
+    chart = page.tabs[0].get("arrow_vega_lite_chart")[0]
     bars = pa.ipc.open_stream(chart.proto.datasets[0].data.data).read_pandas()
     assert set(bars["year"]) == {"FY24", "FY25", "FY26"} and len(bars) == 6  # newest 3 years x 2 measures
     newest = bars[bars["year"] == "FY26"].set_index("name")["billions"]
@@ -121,6 +121,14 @@ def test_margin_row():
         assert [tile.value for tile in page.tabs[0].metric] == margins  # oldest year first
 
 
+def test_every_split_has_a_bar():
+    page = open_page()
+    for ticker in {row["ticker"] for row in load()}:
+        page.tabs[0].selectbox[0].select(ticker).run()
+        assert not page.exception, ticker
+        assert len(page.tabs[0].get("arrow_vega_lite_chart")) == 2, ticker
+
+
 def test_every_company_can_be_picked():
     page = open_page()
     for ticker in {row["ticker"] for row in load()}:
@@ -142,15 +150,15 @@ def test_net_debt_line():
 def test_revenue_split():
     page = open_page()
     for ticker, year, shares in [
-        ("BHP", "FY26", ["Copper 44%", "Iron ore 40%", "Steelmaking coal 7%", "Energy coal 3%", "Not broken out 6%"]),  # uranium was last published for FY23
-        ("EVN", "FY26", ["Gold 78%", "Copper 22%"]),  # already adds up to 100
-        ("RIO", "FY24", ["Copper 9%", "Not broken out 91%"]),  # newest split is older than the newest revenue
+        ("BHP", "FY26", ["Copper 41.7%", "Iron ore 40.6%", "Steelmaking coal 6.5%", "Energy coal 3%", "Not broken out 8.2%"]),
+        ("CIA", "FY26", ["Iron ore 100%"]),  # nothing left over, so no grey piece
+        ("SFR", "FY26", ["Copper 70%", "Silver 15%", "Zinc 14%", "Gold 0.5%", "Not broken out 0.5%"]),  # only a published split
     ]:
         page.tabs[0].selectbox[0].select(ticker).run()
         assert page.tabs[0].caption[-1].value == f"{year}, share of revenue"
-        assert list(page.tabs[0].dataframe[0].value["label"]) == shares
-    page.tabs[0].selectbox[0].select("ABX").run()
-    assert page.tabs[0].markdown[-1].value == "No percentage split published"
+        bar = page.tabs[0].get("arrow_vega_lite_chart")[1]
+        pieces = pa.ipc.open_stream(bar.proto.datasets[0].data.data).read_pandas().sort_values("place")
+        assert list(pieces["label"]) == shares
 
 
 def test_what_a_company_produces():
