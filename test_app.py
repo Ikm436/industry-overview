@@ -114,6 +114,13 @@ def test_summary_sentence():
         assert page.tabs[0].markdown[0].value == summary
 
 
+def test_margin_row():
+    page = open_page()
+    for ticker, margins in [("BHP", ["52%", "51%", "56%"]), ("CIA", ["36%", "29%", "28%"])]:
+        page.tabs[0].selectbox[0].select(ticker).run()
+        assert [tile.value for tile in page.tabs[0].metric][-3:] == margins  # oldest year first
+
+
 def test_headline_numbers():
     page = open_page()
     page.tabs[0].selectbox[0].select("BHP").run()

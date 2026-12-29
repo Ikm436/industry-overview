@@ -21,3 +21,9 @@
   .stTabs [data-baseweb="tab-list"] { position: static; width: fit-content; }
   .stTabs .stSelectbox { max-width: 100%; }
 }
+
+/* EBITDA margin row (columns inside a card): each number sits under its year in the chart, side by side at every width */
+.stTabs .stColumn .stColumn [data-testid="stMetric"] { text-align: center; }
+.stTabs .stColumn .stColumn [data-testid="stMetricValue"] { font-size: 1.25rem; font-weight: 600; }
+.stTabs .stColumn [data-testid="stHorizontalBlock"] { flex-wrap: nowrap; padding: 0 1.5rem; }
+.stTabs .stColumn .stColumn { min-width: 0; }

@@ -90,6 +90,10 @@ with company_tab:
         )
         numbers = bars.mark_text(dy=-10, fontSize=14).encode(text=alt.Text("billions", format=".1f"), color=alt.value("#eaeaea"))
         st.altair_chart(bars + numbers)  # + lays the numbers over the bars
+        st.caption("EBITDA margin (EBITDA as a share of revenue)")
+        for column, year in zip(st.columns(3), [latest - 2, latest - 1, latest]):  # zip pairs each column with its year, oldest first
+            year_margin = get(ticker, "ebitda_margin", year)  # year changes each time round, latest would not
+            column.metric(f"FY{year % 100}", f"{year_margin:.0f}%", label_visibility="collapsed")  # label hidden, the chart above already shows the year
 
     with right.container(border= True):
         st.subheader("What it produces")
