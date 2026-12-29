@@ -47,21 +47,8 @@ with company_tab:
     money = financials["std_unit"].iloc[0]  # currency differs by company, e.g. Kumba reports in rand
     latest = financials["fiscal_year"].max()  # newest year differs by company, 2025 or 2026
     revenue = get(ticker, "revenue", latest)  # get = one number, load = a whole table
-    ebitda = get(ticker, "ebitda", latest)
     margin = get(ticker, "ebitda_margin", latest)
     st.caption(f"FY{latest % 100} revenue {money[:3]} {revenue / 1000:.1f}bn")  # % 100 = last two digits, / 1000 = millions to billions
-    col1, col2, col3, col4 = st.columns(4)
-    col1.metric("Revenue", f"{revenue:,.0f}")  # ,.0f = commas, no decimals
-    col2.metric("EBITDA", f"{ebitda:,.0f}")
-    col3.metric("EBITDA margin", f"{margin:.1f}%")
-    net_debt=get(ticker,"net_debt",latest)
-    if net_debt is None:  # check this first, None can't be compared with 0
-        col4.metric("Net debt", "Not published")
-    elif net_debt<0:
-        col4.metric("Net cash", f"{-net_debt:,.0f}")  # below 0 = more cash than debt, so the label and the sign both flip
-    else:
-        col4.metric ("Net debt", f"{net_debt:,.0f}")
-    st.caption(f"Financial year {latest}, {money}")  # money has to be made above this line
     left,right = st.columns(2)  # two cards side by side, the indent decides what goes in each
     with left.container(border = True ):
         st.subheader("Key financials")
@@ -94,6 +81,14 @@ with company_tab:
         for column, year in zip(st.columns(3), [latest - 2, latest - 1, latest]):  # zip pairs each column with its year, oldest first
             year_margin = get(ticker, "ebitda_margin", year)  # year changes each time round, latest would not
             column.metric(f"FY{year % 100}", f"{year_margin:.0f}%", label_visibility="collapsed")  # label hidden, the chart above already shows the year
+        net_debt = get(ticker, "net_debt", latest)
+        if net_debt is None:  # check this first, None can't be compared with 0
+            balance = "Net debt not published"
+        elif net_debt < 0:  # below 0 = more cash than debt, so the label and the sign both flip
+            balance = f"Net cash {money[:3]} {-net_debt / 1000:.1f}bn"
+        else:
+            balance = f"Net debt {money[:3]} {net_debt / 1000:.1f}bn"
+        st.write(f":gray[Balance sheet] {balance}")  # :gray[...] makes those words grey
 
     with right.container(border= True):
         st.subheader("What it produces")

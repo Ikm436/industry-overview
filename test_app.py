@@ -118,28 +118,25 @@ def test_margin_row():
     page = open_page()
     for ticker, margins in [("BHP", ["52%", "51%", "56%"]), ("CIA", ["36%", "29%", "28%"])]:
         page.tabs[0].selectbox[0].select(ticker).run()
-        assert [tile.value for tile in page.tabs[0].metric][-3:] == margins  # oldest year first
+        assert [tile.value for tile in page.tabs[0].metric] == margins  # oldest year first
 
 
-def test_headline_numbers():
+def test_every_company_can_be_picked():
     page = open_page()
-    page.tabs[0].selectbox[0].select("BHP").run()
-    assert [tile.value for tile in page.tabs[0].metric][:3] == ["58,760", "32,947", "56.1%"]
     for ticker in {row["ticker"] for row in load()}:
         page.tabs[0].selectbox[0].select(ticker).run()
         assert not page.exception, ticker
 
 
-def test_net_debt_label():
+def test_net_debt_line():
     page = open_page()
-    for ticker, label, value in [
-        ("BHP", "Net debt", "8,694"),
-        ("NEM", "Net cash", "2,058"),  # more cash than debt
-        ("CIA", "Net debt", "Not published"),
+    for ticker, balance in [
+        ("BHP", "Net debt USD 8.7bn"),
+        ("NEM", "Net cash USD 2.1bn"),  # more cash than debt
+        ("CIA", "Net debt not published"),
     ]:
         page.tabs[0].selectbox[0].select(ticker).run()
-        tile = page.tabs[0].metric[3]
-        assert (tile.label, tile.value) == (label, value)
+        assert page.tabs[0].markdown[-1].value == f":gray[Balance sheet] {balance}"
 
 
 def test_what_a_company_produces():

@@ -9,7 +9,7 @@ Mining is the first industry.
 ## Status
 
 - Industry tab: in progress. Pick a commodity to see each company's latest yearly output. Also ranks the companies by latest EBITDA margin.
-- Company tab: in progress. Pick a company to see its latest revenue, EBITDA, EBITDA margin and net debt, three years of revenue and EBITDA in the currency it reports in, and what it produces.
+- Company tab: in progress. Pick a company to see a one-line summary of its latest year, three years of revenue, EBITDA and EBITDA margin in the currency it reports in, its net debt, and what it produces.
 
 ## Run it
 
