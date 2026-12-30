@@ -64,6 +64,9 @@ i { flex: none; display: inline-block; width: 12px; height: 12px; border-radius:
 .mines li { display: flex; gap: 10px; padding-bottom: 12px; break-inside: avoid; line-height: 1.35; }
 .mines i { background: var(--pin); color: var(--number); width: 24px; height: 24px; border-radius: 50%; font-size: 13px; font-style: normal; font-weight: 600; line-height: 24px; text-align: center; }
 .mines small { display: block; font-size: 14px; }
+[data-mine] { cursor: default; transition: opacity 0.15s; }
+.dim { opacity: 0.25; }
+#pins .lit circle { stroke: var(--text); stroke-width: 2px; }
 
 /* Key financials */
 .legend { color: var(--muted); }

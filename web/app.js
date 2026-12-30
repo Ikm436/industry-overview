@@ -175,9 +175,9 @@ function showCompany(ticker) {
   const map = mineMap(ticker);
   const colours = MINES[ticker].map((mine) => `--pin: ${COLOURS[mine.commodity] || OTHER_COLOUR}; --number: ${mine.commodity === "iron ore" ? "white" : "#18181a"}`); // white is easier to read on iron ore's dark red
   document.getElementById("world").setAttribute("transform", `scale(${map.zoom}) translate(${-map.startX} ${-map.startY}) scale(0.1)`); // 0.1 because world.js is in tenths of a degree
-  fill("pins", map.pins.map((pin) => `<path d="M${pin.x} ${pin.y}L${pin.realX} ${pin.realY}"/>`).join("") // a line back to the real spot, for pins that were pushed
-    + map.pins.map((pin, i) => `<circle cx="${pin.x}" cy="${pin.y}" r="9" style="${colours[i]}"/><text x="${pin.x}" y="${pin.y}" style="${colours[i]}">${i + 1}</text>`).join(""));
-  fill("mines", MINES[ticker].map((mine, i) => `<li><i style="${colours[i]}">${i + 1}</i><div>${mine.mine}${mine.share < 100 ? ` (${mine.share}%)` : ""}<small>${capitalise(mine.commodity)} · ${place(mine)}</small></div></li>`).join(""));
+  fill("pins", map.pins.map((pin, i) => `<path data-mine="${i + 1}" d="M${pin.x} ${pin.y}L${pin.realX} ${pin.realY}"/>`).join("") // a line back to the real spot, for pins that were pushed
+    + map.pins.map((pin, i) => `<g data-mine="${i + 1}" style="${colours[i]}"><circle cx="${pin.x}" cy="${pin.y}" r="9"/><text x="${pin.x}" y="${pin.y}">${i + 1}</text></g>`).join(""));
+  fill("mines", MINES[ticker].map((mine, i) => `<li data-mine="${i + 1}"><i style="${colours[i]}">${i + 1}</i><div>${mine.mine}${mine.share < 100 ? ` (${mine.share}%)` : ""}<small>${capitalise(mine.commodity)} · ${place(mine)}</small></div></li>`).join(""));
 
   const years = [year - 2, year - 1, year];
   const tallest = Math.max(...years.map((y) => get(ticker, "revenue", y)));
@@ -190,6 +190,14 @@ function showCompany(ticker) {
   fill("bars", years.map((y) => `<div><div class="pair">${bar("revenue", y)}${bar("ebitda", y)}</div><p>${fy(y)}</p></div>`).join(""));
   fill("margins", years.map((y) => `<div>${get(ticker, "ebitda_margin", y).toFixed(0)}%</div>`).join(""));
   fill("balance", balance(ticker));
+}
+
+// Lights up one mine on the map and in the list, and dims the rest. No number puts them all back to normal
+function highlight(number) {
+  for (const item of document.querySelectorAll("[data-mine]")) {
+    item.classList.toggle("lit", item.dataset.mine === number);
+    item.classList.toggle("dim", number !== undefined && item.dataset.mine !== number);
+  }
 }
 
 function showCommodity(commodity) {
@@ -222,6 +230,13 @@ function start() {
   commodity.addEventListener("change", () => showCommodity(commodity.value));
   document.getElementById("show-company").addEventListener("click", () => showPage("company"));
   document.getElementById("show-industry").addEventListener("click", () => showPage("industry"));
+  for (const id of ["pins", "mines"]) {
+    const box = document.getElementById(id);
+    const light = (event) => highlight(event.target.closest("[data-mine]")?.dataset.mine); // the mine under the mouse, if there is one
+    box.addEventListener("mouseover", light);
+    box.addEventListener("click", light); // for phones, which have no mouse
+    box.addEventListener("mouseleave", () => highlight());
+  }
   showCompany(company.value); // .value, because a browser can remember the last pick after a refresh
   showCommodity(commodity.value);
   showRanking();
