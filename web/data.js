@@ -1184,7 +1184,7 @@ const ABOUT = {
     "revenue_model": "Copper, molybdenum, silver and zinc at monthly average prices",
     "headquarters": "Phoenix, United States",
     "markets": "Mexico, United States, Switzerland",
-    "leadership": "Oscar Gonzalez Rocha, President and CEO; German Larrea, Chair"
+    "leadership": "Leonardo Contreras Lerdo de Tejada, CEO; German Larrea, Chair"
   },
   "SFR": {
     "customers": "One concentrate buyer in Spain, copper smelters",
@@ -1198,7 +1198,7 @@ const ABOUT = {
     "revenue_model": "Iron ore, nickel and copper sales, mostly linked to market prices",
     "headquarters": "Rio de Janeiro, Brazil",
     "markets": "China, Brazil, Japan",
-    "leadership": "Gustavo Pimenta, CEO; Daniel Stieler, Chair"
+    "leadership": "Gustavo Pimenta, CEO; Manuel Oliveira, Chair"
   }
 };
 
