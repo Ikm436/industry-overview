@@ -1,7 +1,10 @@
 """Run: .venv/bin/python -m pytest"""
 import json
 import runpy
+import shutil
+import subprocess
 
+import mining_data
 import pyarrow as pa
 import pytest
 from mining_data import load
@@ -12,6 +15,10 @@ def open_page():
     page = AppTest.from_file("app.py", default_timeout=30).run()
     assert not page.exception, page.exception[0].message
     return page
+
+
+def chart_data(chart):  # the table behind a chart
+    return pa.ipc.open_stream(chart.proto.datasets[0].data.data).read_pandas()
 
 
 def test_table_of_margins():
@@ -42,6 +49,12 @@ def test_pick_a_company():
     assert page.tabs[0].caption[0].value == "FY26 revenue USD 17.0bn"
 
 
+def test_dropdown_has_every_company_in_the_data():
+    names = open_page().tabs[0].selectbox[0].options
+    assert len(names) == len({row["ticker"] for row in load()})  # test_every_company picks each ticker, so a wrong one fails there
+    assert "Barrick Mining" in names  # names, not tickers
+
+
 def test_dropdown_has_every_commodity_in_the_data():
     _, industry = open_page().tabs
     in_data = {row["commodity"] for row in load()} - {"group"}  # "group" means the whole company
@@ -52,7 +65,7 @@ def test_chart_of_revenue_and_ebitda():
     page = open_page()
     page.tabs[0].selectbox[0].select("BHP").run()
     chart = page.tabs[0].get("arrow_vega_lite_chart")[1]
-    bars = pa.ipc.open_stream(chart.proto.datasets[0].data.data).read_pandas()
+    bars = chart_data(chart)
     assert set(bars["year"]) == {"FY24", "FY25", "FY26"} and len(bars) == 6  # newest 3 years x 2 measures
     newest = bars[bars["year"] == "FY26"].set_index("name")["billions"]
     assert newest.to_dict() == {"Revenue": 58.76, "EBITDA": 32.947}
@@ -62,7 +75,7 @@ def test_chart_of_output_by_company():
     page = open_page()
     page.tabs[1].selectbox[0].select("iron ore").run()
     [chart] = page.tabs[1].get("arrow_vega_lite_chart")
-    bars = pa.ipc.open_stream(chart.proto.datasets[0].data.data).read_pandas()
+    bars = chart_data(chart)
     assert len(bars) == 7  # one bar for each iron ore producer
     assert bars.set_index("ticker")["std_value"]["VALE"] == pytest.approx(336.1)
 
@@ -86,7 +99,7 @@ def test_company_without_a_figure_is_left_out():
     page = open_page()
     page.tabs[1].selectbox[0].select("gold").run()
     [chart] = page.tabs[1].get("arrow_vega_lite_chart")
-    bars = pa.ipc.open_stream(chart.proto.datasets[0].data.data).read_pandas()
+    bars = chart_data(chart)
     assert "SFR" not in set(bars["ticker"])
 
 
@@ -115,6 +128,14 @@ def test_summary_sentence():
         assert page.tabs[0].markdown[1].value == summary
 
 
+def test_summary_when_revenue_falls(monkeypatch):  # no company's did in its newest year, so halve BHP's
+    real_get = mining_data.get
+    monkeypatch.setattr(mining_data, "get", lambda ticker, metric, year: real_get(ticker, metric, year) / (2 if (metric, year) == ("revenue", 2026) else 1))
+    page = AppTest.from_file("app.py", default_timeout=30).run()
+    page.tabs[0].selectbox[0].select("BHP").run()
+    assert page.tabs[0].markdown[1].value.startswith("Revenue fell 43% in FY26")
+
+
 def test_margin_row():
     page = open_page()
     for ticker, margins in [("BHP", ["52%", "51%", "56%"]), ("CIA", ["36%", "29%", "28%"])]:
@@ -122,19 +143,13 @@ def test_margin_row():
         assert [tile.value for tile in page.tabs[0].metric] == margins  # oldest year first
 
 
-def test_every_split_has_a_bar():
+def test_every_company():
     page = open_page()
     for ticker in {row["ticker"] for row in load()}:
         page.tabs[0].selectbox[0].select(ticker).run()
         assert not page.exception, ticker
-        assert len(page.tabs[0].get("arrow_vega_lite_chart")) == 2, ticker
-
-
-def test_every_company_can_be_picked():
-    page = open_page()
-    for ticker in {row["ticker"] for row in load()}:
-        page.tabs[0].selectbox[0].select(ticker).run()
-        assert not page.exception, ticker
+        split, _ = page.tabs[0].get("arrow_vega_lite_chart")
+        assert chart_data(split)["std_value"].sum() == pytest.approx(100), ticker  # the pieces fill the bar
 
 
 def test_net_debt_line():
@@ -158,7 +173,7 @@ def test_revenue_split():
         page.tabs[0].selectbox[0].select(ticker).run()
         assert f"{year}, share of revenue" in [caption.value for caption in page.tabs[0].caption]
         bar = page.tabs[0].get("arrow_vega_lite_chart")[0]
-        pieces = pa.ipc.open_stream(bar.proto.datasets[0].data.data).read_pandas().sort_values("place")
+        pieces = chart_data(bar).sort_values("place")
         assert list(pieces["label"]) == shares
 
 
@@ -200,3 +215,9 @@ def test_tables_have_readable_headings():
 def test_web_figures_are_up_to_date():
     build_data = runpy.run_path("web/build_data.py")
     assert build_data["OUTPUT"].read_text(encoding="utf-8") == build_data["build"]()  # if not, run: python web/build_data.py
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs Node.js")
+def test_web_calculations():
+    result = subprocess.run(["node", "web/test.js"], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
