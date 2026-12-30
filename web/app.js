@@ -19,6 +19,8 @@ const COLOURS = {
 };
 const OTHER_COLOUR = "#88868e"; // lead, manganese and uranium
 
+const ABOUT = {}; // customers, headquarters and so on. Empty until mining-research has them
+
 
 // ---------- Working out the numbers ----------
 
@@ -105,6 +107,14 @@ function showCompany(ticker) {
   fill("company-name", COMPANIES[ticker]);
   fill("headline", `${fy(year)} revenue ${money} ${(get(ticker, "revenue", year) / 1000).toFixed(1)}bn`);
   fill("sells", sells(ticker));
+
+  const about = ABOUT[ticker] || {}; // empty for a company with nothing in ABOUT yet
+  const text = (field) => about[field] || "Not added yet";
+  fill("customers", text("customers"));
+  fill("revenue-model", text("revenueModel"));
+  fill("headquarters", text("headquarters"));
+  fill("markets", text("markets"));
+  fill("leadership", text("leadership"));
 
   const split = revenueSplit(ticker);
   fill("split-year", `${fy(split.year)}, share of revenue`);

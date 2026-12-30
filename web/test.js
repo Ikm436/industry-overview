@@ -27,4 +27,10 @@ for (const ticker of run("Object.keys(COMPANIES)")) {
 for (const commodity of run("COMMODITIES")) assert.ok(run(`output("${commodity}")`).length > 0, commodity);
 assert.deepEqual(run("[...new Set(DATA.map((row) => row.ticker))].sort()"), run("Object.keys(COMPANIES).sort()"));
 
+// Every name app.js fills in is on the page
+const html = fs.readFileSync(`${__dirname}/index.html`, "utf8");
+const names = [...fs.readFileSync(`${__dirname}/app.js`, "utf8").matchAll(/fill\("([^"]+)"/g)].map((match) => match[1]);
+assert.ok(names.length > 20);
+for (const name of names) assert.ok(html.includes(`id="${name}"`), `index.html has no id="${name}"`);
+
 console.log("all web tests passed");

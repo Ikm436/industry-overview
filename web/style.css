@@ -29,7 +29,7 @@ header p { margin: 4px 0 24px; }
 section { min-width: 0; padding: 28px 0 28px 32px; border-bottom: 1px solid var(--line); }
 section:nth-child(odd) { padding: 28px 32px 28px 0; border-right: 1px solid var(--line); }
 
-dl { display: grid; grid-template-columns: 120px 1fr; margin: 0; }
+dl { display: grid; grid-template-columns: 120px 1fr; row-gap: 10px; margin: 0; }
 dd { margin: 0; }
 .line-above { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
 
