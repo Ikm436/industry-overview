@@ -18,8 +18,17 @@ assert.equal(run('sells("S32")'), "Copper, alumina, aluminium, manganese, silver
 assert.deepEqual(run('revenueSplit("SFR").parts.map((part) => part.share)'), [70, 15, 14, 0.5, 0.5]); // only a published split
 assert.deepEqual(run('revenueSplit("CIA").parts'), [{ name: "iron ore", share: 100 }]); // nothing left over
 
+assert.deepEqual(run('customerSplit("BHP")'), [
+  { name: "China", share: 58.2 }, { name: "Japan", share: 9.9 }, { name: "India", share: 6.2 }, { name: "Other", share: 25.7 },
+]);
+assert.equal(run("ABOUT.BHP.headquarters"), "Melbourne, Australia");
+assert.deepEqual(run('customerSplit("AEM")'), []); // not published
+assert.deepEqual(run('customerSplit("MIN")').map((part) => part.share), [75.8, 19.6, 4.6]); // of all revenue, not only the sales it lists
+
 // Every company and commodity works, and every piece of a bar has a colour
 for (const ticker of run("Object.keys(COMPANIES)")) {
+  run(`customerSplit("${ticker}")`); // fails if a main market has no location row
+  for (const field of ["customers", "revenue_model", "headquarters", "leadership"]) assert.ok(run(`ABOUT.${ticker}.${field}`), `${ticker} ${field}`);
   const { parts } = run(`revenueSplit("${ticker}")`);
   assert.equal(Math.round(parts.reduce((total, part) => total + part.share, 0) * 10), 1000, ticker);
   for (const part of parts) assert.ok(run("COLOURS")[part.name], `${ticker}: no colour for ${part.name}`);

@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from mining_data import load
+from mining_data import about, customer_locations, load
 
 METRICS = ["revenue", "ebitda", "ebitda_margin", "net_debt", "revenue_share", "revenue_share_calculated", "production"]
 OUTPUT = Path(__file__).with_name("data.js")
@@ -17,7 +17,18 @@ def build():
         })
         for row in rows
     ]
-    return "// Made by build_data.py, don't edit by hand. Rows run from the oldest year to the newest\nconst DATA = [\n" + ",\n".join(lines) + "\n];\n"
+    descriptions, locations = {}, {}
+    for ticker in sorted({row["ticker"] for row in rows}):
+        descriptions[ticker] = about(ticker)
+        locations[ticker] = [
+            {"year": row["fiscal_year"], "name": row["location"], "value": row["value"]} for row in customer_locations(ticker)
+        ]
+    return "// Made by build_data.py, don't edit by hand. Rows run from the oldest year to the newest\nconst DATA = [\n" + ",\n".join(lines) + "\n];\n" + (
+        "\n// What each company does, in words\n"
+        f"const ABOUT = {json.dumps(descriptions, indent=2, ensure_ascii=False)};\n"
+        "\n// Revenue by where the customers are. An empty list if the company doesn't publish it\n"
+        f"const LOCATIONS = {json.dumps(locations, indent=2, ensure_ascii=False)};\n"
+    )
 
 
 if __name__ == "__main__":

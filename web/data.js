@@ -1071,3 +1071,752 @@ const DATA = [
 {"ticker": "VALE", "commodity": "nickel", "year": 2024, "metric": "revenue_share_calculated", "value": 9.6332, "unit": "%", "warning": "commodity revenue includes by-products sold with it"},
 {"ticker": "VALE", "commodity": "nickel", "year": 2025, "metric": "revenue_share_calculated", "value": 11.1736, "unit": "%", "warning": "commodity revenue includes by-products sold with it"}
 ];
+
+// What each company does, in words
+const ABOUT = {
+  "ABX": {
+    "customers": "Bullion dealers, gold refiners, smelters, metal traders",
+    "revenue_model": "Gold and copper sales at market prices",
+    "headquarters": "Toronto, Canada",
+    "markets": "",
+    "leadership": "Mark Hill, President and CEO; John Thornton, Chair"
+  },
+  "AEM": {
+    "customers": "Gold bullion buyers, smelters",
+    "revenue_model": "Gold sales at the spot price, with some silver, copper and zinc",
+    "headquarters": "Toronto, Canada",
+    "markets": "",
+    "leadership": "Ammar Al-Joundi, President and CEO; Sean Boyd, Chair"
+  },
+  "ANTO": {
+    "customers": "Copper smelters, molybdenum roasting plants",
+    "revenue_model": "Copper sales at the average LME price one to four months later",
+    "headquarters": "Santiago, Chile; London, United Kingdom",
+    "markets": "Japan, China, Switzerland",
+    "leadership": "Iván Arriagada, CEO; Jean-Paul Luksic, Chair"
+  },
+  "BHP": {
+    "customers": "Steel mills, copper smelters",
+    "revenue_model": "Copper, iron ore and coal sales at index-linked prices",
+    "headquarters": "Melbourne, Australia",
+    "markets": "China, Japan, India",
+    "leadership": "Brandon Craig, CEO; Ross McEwan, Chair"
+  },
+  "CIA": {
+    "customers": "Brokers, some direct buyers",
+    "revenue_model": "High-grade iron ore concentrate, priced on the P65 index",
+    "headquarters": "Rozelle, Australia",
+    "markets": "",
+    "leadership": "David Cataford, CEO; Michael O'Keeffe, Executive Chair"
+  },
+  "EVN": {
+    "customers": "Gold doré buyers, copper smelters",
+    "revenue_model": "Gold and copper sales at market prices, no hedges since June 2026",
+    "headquarters": "Sydney, Australia",
+    "markets": "",
+    "leadership": "Lawrie Conway, Managing Director and CEO; Jake Klein, Chair"
+  },
+  "FCX": {
+    "customers": "Copper fabricators, smelters, wire and cable makers",
+    "revenue_model": "Copper at COMEX or LME prices, plus gold and molybdenum",
+    "headquarters": "Phoenix, United States",
+    "markets": "United States, Switzerland, Japan",
+    "leadership": "Kathleen Quirk, President and CEO; Richard Adkerson, Chair"
+  },
+  "FMG": {
+    "customers": "Steel mills",
+    "revenue_model": "Iron ore sales, priced on an index when the ship arrives",
+    "headquarters": "Perth, Australia",
+    "markets": "China",
+    "leadership": "Dino Otranto and Gus Pichot, CEOs; Andrew Forrest, Executive Chair"
+  },
+  "KIO": {
+    "customers": "Steelmakers",
+    "revenue_model": "Iron ore sales, mostly linked to the Platts iron ore index",
+    "headquarters": "Johannesburg, South Africa",
+    "markets": "China",
+    "leadership": "Mpumi Zikalala, CEO; Terence Goodlace, Chair"
+  },
+  "LUN": {
+    "customers": "Copper smelters, metal traders",
+    "revenue_model": "Copper and gold in concentrate, on yearly-negotiated and spot terms",
+    "headquarters": "Vancouver, Canada",
+    "markets": "Japan, China, Spain",
+    "leadership": "Jack Lundin, President and CEO; Adam Lundin, Chair"
+  },
+  "MIN": {
+    "customers": "Iron ore and lithium buyers, mining companies",
+    "revenue_model": "Iron ore and lithium at market prices, mining services on contract",
+    "headquarters": "Perth, Australia",
+    "markets": "China, Australia",
+    "leadership": "Chris Ellison, Managing Director; Mal Bundey, Chair"
+  },
+  "NEM": {
+    "customers": "Banks, gold refiners, smelters, metal traders",
+    "revenue_model": "Gold sales at the market price, plus copper, silver, lead and zinc",
+    "headquarters": "Denver, United States",
+    "markets": "United Kingdom, South Korea, Japan",
+    "leadership": "Natascha Viljoen, President and CEO; Gregory Boyce, Chair"
+  },
+  "NST": {
+    "customers": "Gold refiners, financial institutions",
+    "revenue_model": "Gold sales at market prices, part at prices agreed in advance",
+    "headquarters": "Subiaco, Australia",
+    "markets": "",
+    "leadership": "Suresh Vadnagra, Managing Director and CEO; Michael Ashforth, Chair"
+  },
+  "RIO": {
+    "customers": "Steelmakers, aluminium customers, alumina refineries",
+    "revenue_model": "Iron ore at monthly or quarterly average prices, aluminium, copper",
+    "headquarters": "London, United Kingdom",
+    "markets": "Greater China, United States, Japan",
+    "leadership": "Simon Trott, CEO; Dominic Barton, Chair"
+  },
+  "S32": {
+    "customers": "Large industrial and manufacturing companies",
+    "revenue_model": "Aluminium, alumina and other metals, priced on market indexes",
+    "headquarters": "Perth, Australia",
+    "markets": "Netherlands, South Africa, Australia",
+    "leadership": "Matt Daley, CEO; Stephen Pearce, Chair"
+  },
+  "SCCO": {
+    "customers": "End users of metals, rather than traders",
+    "revenue_model": "Copper, molybdenum, silver and zinc at monthly average prices",
+    "headquarters": "Phoenix, United States",
+    "markets": "Mexico, United States, Switzerland",
+    "leadership": "Oscar Gonzalez Rocha, President and CEO; German Larrea, Chair"
+  },
+  "SFR": {
+    "customers": "One concentrate buyer in Spain, copper smelters",
+    "revenue_model": "Copper and zinc concentrate at market prices set after shipment",
+    "headquarters": "Perth, Australia",
+    "markets": "Spain, China",
+    "leadership": "Brendan Harris, CEO and Managing Director; John Richards, Chair"
+  },
+  "VALE": {
+    "customers": "Steelmakers, copper smelters",
+    "revenue_model": "Iron ore, nickel and copper sales, mostly linked to market prices",
+    "headquarters": "Rio de Janeiro, Brazil",
+    "markets": "China, Brazil, Japan",
+    "leadership": "Gustavo Pimenta, CEO; Daniel Stieler, Chair"
+  }
+};
+
+// Revenue by where the customers are. An empty list if the company doesn't publish it
+const LOCATIONS = {
+  "ABX": [],
+  "AEM": [],
+  "ANTO": [
+    {
+      "year": 2025,
+      "name": "Japan",
+      "value": 1765.8
+    },
+    {
+      "year": 2025,
+      "name": "China",
+      "value": 1715.7
+    },
+    {
+      "year": 2025,
+      "name": "Switzerland",
+      "value": 979.3
+    },
+    {
+      "year": 2025,
+      "name": "United States",
+      "value": 793.2
+    },
+    {
+      "year": 2025,
+      "name": "Singapore",
+      "value": 533.5
+    },
+    {
+      "year": 2025,
+      "name": "Germany",
+      "value": 498.3
+    },
+    {
+      "year": 2025,
+      "name": "Rest of Asia",
+      "value": 495.0
+    },
+    {
+      "year": 2025,
+      "name": "South Korea",
+      "value": 467.8
+    },
+    {
+      "year": 2025,
+      "name": "Rest of Latin America",
+      "value": 444.6
+    },
+    {
+      "year": 2025,
+      "name": "Chile",
+      "value": 440.8
+    },
+    {
+      "year": 2025,
+      "name": "Hong Kong",
+      "value": 302.3
+    },
+    {
+      "year": 2025,
+      "name": "Rest of Europe",
+      "value": 113.9
+    },
+    {
+      "year": 2025,
+      "name": "United Kingdom",
+      "value": 39.1
+    },
+    {
+      "year": 2025,
+      "name": "Spain",
+      "value": 31.0
+    }
+  ],
+  "BHP": [
+    {
+      "year": 2026,
+      "name": "China",
+      "value": 34206.0
+    },
+    {
+      "year": 2026,
+      "name": "Japan",
+      "value": 5810.0
+    },
+    {
+      "year": 2026,
+      "name": "India",
+      "value": 3660.0
+    },
+    {
+      "year": 2026,
+      "name": "Rest of Asia",
+      "value": 3632.0
+    },
+    {
+      "year": 2026,
+      "name": "South Korea",
+      "value": 3218.0
+    },
+    {
+      "year": 2026,
+      "name": "Australia",
+      "value": 2855.0
+    },
+    {
+      "year": 2026,
+      "name": "North America",
+      "value": 2707.0
+    },
+    {
+      "year": 2026,
+      "name": "Europe",
+      "value": 2183.0
+    },
+    {
+      "year": 2026,
+      "name": "South America",
+      "value": 489.0
+    }
+  ],
+  "CIA": [],
+  "EVN": [],
+  "FCX": [
+    {
+      "year": 2025,
+      "name": "United States",
+      "value": 9034.0
+    },
+    {
+      "year": 2025,
+      "name": "Switzerland",
+      "value": 5334.0
+    },
+    {
+      "year": 2025,
+      "name": "Japan",
+      "value": 2850.0
+    },
+    {
+      "year": 2025,
+      "name": "Indonesia",
+      "value": 2180.0
+    },
+    {
+      "year": 2025,
+      "name": "Singapore",
+      "value": 1246.0
+    },
+    {
+      "year": 2025,
+      "name": "United Kingdom",
+      "value": 1136.0
+    },
+    {
+      "year": 2025,
+      "name": "Spain",
+      "value": 723.0
+    },
+    {
+      "year": 2025,
+      "name": "China",
+      "value": 636.0
+    },
+    {
+      "year": 2025,
+      "name": "Chile",
+      "value": 471.0
+    },
+    {
+      "year": 2025,
+      "name": "Germany",
+      "value": 332.0
+    },
+    {
+      "year": 2025,
+      "name": "France",
+      "value": 315.0
+    },
+    {
+      "year": 2025,
+      "name": "Egypt",
+      "value": 261.0
+    },
+    {
+      "year": 2025,
+      "name": "South Korea",
+      "value": 193.0
+    },
+    {
+      "year": 2025,
+      "name": "India",
+      "value": 163.0
+    },
+    {
+      "year": 2025,
+      "name": "Philippines",
+      "value": 3.0
+    },
+    {
+      "year": 2025,
+      "name": "Other",
+      "value": 1038.0
+    }
+  ],
+  "FMG": [
+    {
+      "year": 2026,
+      "name": "China",
+      "value": 15112.0
+    },
+    {
+      "year": 2026,
+      "name": "Other",
+      "value": 1854.0
+    }
+  ],
+  "KIO": [
+    {
+      "year": 2025,
+      "name": "China",
+      "value": 39501.0
+    },
+    {
+      "year": 2025,
+      "name": "Rest of Asia",
+      "value": 17011.0
+    },
+    {
+      "year": 2025,
+      "name": "Europe",
+      "value": 13457.0
+    },
+    {
+      "year": 2025,
+      "name": "Rest of Africa and Americas",
+      "value": 108.0
+    },
+    {
+      "year": 2025,
+      "name": "South Africa",
+      "value": 0.0
+    }
+  ],
+  "LUN": [
+    {
+      "year": 2025,
+      "name": "Japan",
+      "value": 1222.0
+    },
+    {
+      "year": 2025,
+      "name": "China",
+      "value": 1143.4
+    },
+    {
+      "year": 2025,
+      "name": "Spain",
+      "value": 679.7
+    },
+    {
+      "year": 2025,
+      "name": "United States",
+      "value": 265.5
+    },
+    {
+      "year": 2025,
+      "name": "Germany",
+      "value": 184.7
+    },
+    {
+      "year": 2025,
+      "name": "Finland",
+      "value": 125.2
+    },
+    {
+      "year": 2025,
+      "name": "Chile",
+      "value": 0.0
+    },
+    {
+      "year": 2025,
+      "name": "Other",
+      "value": 120.9
+    }
+  ],
+  "MIN": [
+    {
+      "year": 2026,
+      "name": "China",
+      "value": 4899.0
+    },
+    {
+      "year": 2026,
+      "name": "Australia",
+      "value": 1264.0
+    },
+    {
+      "year": 2026,
+      "name": "Other",
+      "value": 28.0
+    }
+  ],
+  "NEM": [
+    {
+      "year": 2025,
+      "name": "United Kingdom",
+      "value": 13068.0
+    },
+    {
+      "year": 2025,
+      "name": "South Korea",
+      "value": 3196.0
+    },
+    {
+      "year": 2025,
+      "name": "Japan",
+      "value": 2002.0
+    },
+    {
+      "year": 2025,
+      "name": "China",
+      "value": 1411.0
+    },
+    {
+      "year": 2025,
+      "name": "Australia",
+      "value": 803.0
+    },
+    {
+      "year": 2025,
+      "name": "Mexico",
+      "value": 639.0
+    },
+    {
+      "year": 2025,
+      "name": "Switzerland",
+      "value": 89.0
+    },
+    {
+      "year": 2025,
+      "name": "Philippines",
+      "value": 82.0
+    },
+    {
+      "year": 2025,
+      "name": "United States",
+      "value": 0.0
+    },
+    {
+      "year": 2025,
+      "name": "Other",
+      "value": 1379.0
+    }
+  ],
+  "NST": [],
+  "RIO": [
+    {
+      "year": 2025,
+      "name": "Greater China",
+      "value": 33038.0
+    },
+    {
+      "year": 2025,
+      "name": "United States",
+      "value": 9657.0
+    },
+    {
+      "year": 2025,
+      "name": "Europe (excluding UK)",
+      "value": 3364.0
+    },
+    {
+      "year": 2025,
+      "name": "Japan",
+      "value": 3266.0
+    },
+    {
+      "year": 2025,
+      "name": "Asia (excluding Greater China, Japan and South Korea)",
+      "value": 2007.0
+    },
+    {
+      "year": 2025,
+      "name": "South Korea",
+      "value": 1958.0
+    },
+    {
+      "year": 2025,
+      "name": "Canada",
+      "value": 1722.0
+    },
+    {
+      "year": 2025,
+      "name": "Australia",
+      "value": 909.0
+    },
+    {
+      "year": 2025,
+      "name": "United Kingdom",
+      "value": 92.0
+    },
+    {
+      "year": 2025,
+      "name": "Other countries",
+      "value": 1625.0
+    }
+  ],
+  "S32": [
+    {
+      "year": 2026,
+      "name": "Netherlands",
+      "value": 812.0
+    },
+    {
+      "year": 2026,
+      "name": "Rest of Europe",
+      "value": 634.0
+    },
+    {
+      "year": 2026,
+      "name": "Rest of Asia",
+      "value": 561.0
+    },
+    {
+      "year": 2026,
+      "name": "South Africa",
+      "value": 523.0
+    },
+    {
+      "year": 2026,
+      "name": "Australia",
+      "value": 479.0
+    },
+    {
+      "year": 2026,
+      "name": "China",
+      "value": 459.0
+    },
+    {
+      "year": 2026,
+      "name": "Japan",
+      "value": 442.0
+    },
+    {
+      "year": 2026,
+      "name": "United States",
+      "value": 421.0
+    },
+    {
+      "year": 2026,
+      "name": "Brazil",
+      "value": 335.0
+    },
+    {
+      "year": 2026,
+      "name": "Italy",
+      "value": 311.0
+    },
+    {
+      "year": 2026,
+      "name": "Mozambique",
+      "value": 270.0
+    },
+    {
+      "year": 2026,
+      "name": "Rest of North America",
+      "value": 241.0
+    },
+    {
+      "year": 2026,
+      "name": "Bahrain",
+      "value": 131.0
+    },
+    {
+      "year": 2026,
+      "name": "Rest of Middle East",
+      "value": 99.0
+    },
+    {
+      "year": 2026,
+      "name": "Rest of Oceania",
+      "value": 88.0
+    },
+    {
+      "year": 2026,
+      "name": "Rest of Africa",
+      "value": 10.0
+    },
+    {
+      "year": 2026,
+      "name": "Rest of South America",
+      "value": 0.0
+    }
+  ],
+  "SCCO": [
+    {
+      "year": 2025,
+      "name": "Mexico",
+      "value": 3251.9
+    },
+    {
+      "year": 2025,
+      "name": "United States",
+      "value": 1866.6
+    },
+    {
+      "year": 2025,
+      "name": "Switzerland",
+      "value": 1852.5
+    },
+    {
+      "year": 2025,
+      "name": "China",
+      "value": 1276.9
+    },
+    {
+      "year": 2025,
+      "name": "Japan",
+      "value": 985.0
+    },
+    {
+      "year": 2025,
+      "name": "Peru",
+      "value": 864.3
+    },
+    {
+      "year": 2025,
+      "name": "Other European countries",
+      "value": 696.0
+    },
+    {
+      "year": 2025,
+      "name": "Spain",
+      "value": 665.5
+    },
+    {
+      "year": 2025,
+      "name": "Brazil",
+      "value": 558.1
+    },
+    {
+      "year": 2025,
+      "name": "Chile",
+      "value": 548.4
+    },
+    {
+      "year": 2025,
+      "name": "Italy",
+      "value": 394.8
+    },
+    {
+      "year": 2025,
+      "name": "Singapore",
+      "value": 271.5
+    },
+    {
+      "year": 2025,
+      "name": "Other Asian countries",
+      "value": 104.7
+    },
+    {
+      "year": 2025,
+      "name": "Other American countries",
+      "value": 83.7
+    }
+  ],
+  "SFR": [],
+  "VALE": [
+    {
+      "year": 2025,
+      "name": "China",
+      "value": 19405.0
+    },
+    {
+      "year": 2025,
+      "name": "Asia, except Japan and China",
+      "value": 3873.0
+    },
+    {
+      "year": 2025,
+      "name": "Europe, except Germany",
+      "value": 3871.0
+    },
+    {
+      "year": 2025,
+      "name": "Brazil",
+      "value": 3135.0
+    },
+    {
+      "year": 2025,
+      "name": "Japan",
+      "value": 2425.0
+    },
+    {
+      "year": 2025,
+      "name": "Middle East, Africa, and Oceania",
+      "value": 1970.0
+    },
+    {
+      "year": 2025,
+      "name": "Germany",
+      "value": 1853.0
+    },
+    {
+      "year": 2025,
+      "name": "United States",
+      "value": 1108.0
+    },
+    {
+      "year": 2025,
+      "name": "Americas, except United States and Brazil",
+      "value": 763.0
+    }
+  ]
+};

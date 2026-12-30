@@ -34,7 +34,16 @@
       <section>
         <h2>Revenue breakdown <small id="split-year"></small></h2>
         <div class="stripe" id="stripe" aria-hidden="true"></div>
-        <ul class="shares" id="shares"></ul>
+        <div class="halves">
+          <div>
+            <h3>By commodity</h3>
+            <ul class="shares" id="shares"></ul>
+          </div>
+          <div id="locations-box">
+            <h3>By customer location, <span id="locations-year"></span></h3>
+            <ul class="locations" id="locations"></ul>
+          </div>
+        </div>
       </section>
       <section>
         <h2>What it produces</h2>

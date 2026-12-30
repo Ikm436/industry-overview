@@ -19,8 +19,6 @@ const COLOURS = {
 };
 const OTHER_COLOUR = "#88868e"; // lead, manganese and uranium
 
-const ABOUT = {}; // customers, headquarters and so on. Empty until mining-research has them
-
 
 // ---------- Working out the numbers ----------
 
@@ -80,6 +78,17 @@ function revenueSplit(ticker) {
   return { year, parts, rest };
 }
 
+// The main markets' share of revenue, then everywhere else. Empty if the company doesn't publish it
+function customerSplit(ticker) {
+  const rows = LOCATIONS[ticker];
+  if (rows.length === 0) return [];
+  const revenue = get(ticker, "revenue", rows[0].year); // not the rows added up: Lundin and Mineral Resources leave some revenue out
+  const parts = ABOUT[ticker].markets.split(", ").map((name) => ({ name, share: oneDecimal((rows.find((row) => row.name === name).value / revenue) * 100) }));
+  const rest = oneDecimal(100 - parts.reduce((sum, part) => sum + part.share, 0));
+  if (rest > 0) parts.push({ name: "Other", share: rest });
+  return parts;
+}
+
 const produces = (ticker) => newestBy("commodity", find({ ticker, metric: "production" }));
 
 function sells(ticker) {
@@ -108,10 +117,9 @@ function showCompany(ticker) {
   fill("headline", `${fy(year)} revenue ${money} ${(get(ticker, "revenue", year) / 1000).toFixed(1)}bn`);
   fill("sells", sells(ticker));
 
-  const about = ABOUT[ticker] || {}; // empty for a company with nothing in ABOUT yet
-  const text = (field) => about[field] || "Not added yet";
+  const text = (field) => ABOUT[ticker][field] || "Not published";
   fill("customers", text("customers"));
-  fill("revenue-model", text("revenueModel"));
+  fill("revenue-model", text("revenue_model"));
   fill("headquarters", text("headquarters"));
   fill("markets", text("markets"));
   fill("leadership", text("leadership"));
@@ -120,6 +128,14 @@ function showCompany(ticker) {
   fill("split-year", `${fy(split.year)}, share of revenue`);
   fill("stripe", split.parts.map((part) => `<div style="flex: ${part.share} 0 0; background: ${COLOURS[part.name]}"></div>`).join(""));
   fill("shares", split.parts.map((part) => `<li><i style="background: ${COLOURS[part.name]}"></i>${capitalise(part.name)}<b>${part.share}%</b></li>`).join(""));
+
+  const customers = customerSplit(ticker);
+  document.getElementById("locations-box").hidden = customers.length === 0;
+  if (customers.length > 0) {
+    const widest = Math.max(...customers.map((part) => part.share));
+    fill("locations-year", fy(LOCATIONS[ticker][0].year));
+    fill("locations", customers.map((part) => `<li>${part.name}<span><i style="width: ${(part.share / widest) * 100}%"></i></span><b>${part.share}%</b></li>`).join(""));
+  }
 
   fill("produces", produces(ticker).map((row) => `<tr><td>${capitalise(row.commodity)}</td><td class="number">${withCommas(row.value)}</td><td>${row.unit}</td><td class="number">${row.year}</td></tr>`).join(""));
 

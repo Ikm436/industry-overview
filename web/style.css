@@ -8,7 +8,7 @@
 * { box-sizing: border-box; }
 body { max-width: 1192px; margin: 0 auto; padding: 28px 32px; background: var(--page); color: var(--text); font: 16px/1.5 "IBM Plex Sans", system-ui, sans-serif; position: relative; }
 h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin: 0 0 16px; font-size: 17px; font-weight: 600; }
-small, .muted, dt { color: var(--muted); font-size: 15px; font-weight: 400; }
+small, .muted, dt, h3 { color: var(--muted); font-size: 15px; font-weight: 400; }
 p { margin: 0 0 12px; }
 [hidden] { display: none; }
 
@@ -46,6 +46,12 @@ td small { display: block; font-size: 14px; }
 ul { margin: 0; padding: 0; list-style: none; }
 .shares li { display: flex; align-items: center; gap: 10px; padding: 3px 0; font-variant-numeric: tabular-nums; }
 .shares b { margin-left: auto; font-weight: 400; }
+.halves { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 20px 32px; }
+h3 { margin: 0 0 6px; }
+.locations li { display: grid; grid-template-columns: 124px 1fr 52px; align-items: center; gap: 10px; padding: 3px 0; font-variant-numeric: tabular-nums; }
+.locations span { display: flex; }
+.locations i { height: 8px; border-radius: 0 4px 4px 0; background: #6c6b72; }
+.locations b { font-weight: 400; text-align: right; }
 i { flex: none; display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
 
 /* Key financials */
