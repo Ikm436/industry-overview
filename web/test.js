@@ -25,10 +25,20 @@ assert.equal(run("ABOUT.BHP.headquarters"), "Melbourne, Australia");
 assert.deepEqual(run('customerSplit("AEM")'), []); // not published
 assert.deepEqual(run('customerSplit("MIN")').map((part) => part.share), [75.8, 19.6, 4.6]); // of all revenue, not only the sales it lists
 
+assert.equal(run('place({ region: "Pilbara", country: "Australia" })'), "Pilbara, Australia");
+assert.equal(run('place({ region: "Western Australia", country: "Australia" })'), "Western Australia");
+assert.equal(run('place({ region: "", country: "Zambia" })'), "Zambia");
+
 // Every company and commodity works, and every piece of a bar has a colour
 for (const ticker of run("Object.keys(COMPANIES)")) {
   run(`customerSplit("${ticker}")`); // fails if a main market has no location row
   for (const field of ["customers", "revenue_model", "headquarters", "leadership"]) assert.ok(run(`ABOUT.${ticker}.${field}`), `${ticker} ${field}`);
+  const { pins } = run(`mineMap("${ticker}")`);
+  assert.ok(pins.length > 0, ticker);
+  for (const [i, pin] of pins.entries()) {
+    assert.ok(pin.x > 9 && pin.x < 431 && pin.y > 9 && pin.y < 227, `${ticker}: pin ${i + 1} is off the map`);
+    for (const other of pins.slice(i + 1)) assert.ok(Math.hypot(pin.x - other.x, pin.y - other.y) > 18, `${ticker}: pin ${i + 1} is under another`);
+  }
   const { parts } = run(`revenueSplit("${ticker}")`);
   assert.equal(Math.round(parts.reduce((total, part) => total + part.share, 0) * 10), 1000, ticker);
   for (const part of parts) assert.ok(run("COLOURS")[part.name], `${ticker}: no colour for ${part.name}`);

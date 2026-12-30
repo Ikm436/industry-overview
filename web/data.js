@@ -1820,3 +1820,1006 @@ const LOCATIONS = {
     }
   ]
 };
+
+// The main mines, up to 8 per company
+const MINES = {
+  "ABX": [
+    {
+      "mine": "Carlin",
+      "region": "Nevada",
+      "country": "United States",
+      "commodity": "gold",
+      "share": 61.5,
+      "latitude": 40.97,
+      "longitude": -116.35
+    },
+    {
+      "mine": "Cortez",
+      "region": "Nevada",
+      "country": "United States",
+      "commodity": "gold",
+      "share": 61.5,
+      "latitude": 40.19,
+      "longitude": -116.62
+    },
+    {
+      "mine": "Pueblo Viejo",
+      "region": "",
+      "country": "Dominican Republic",
+      "commodity": "gold",
+      "share": 60.0,
+      "latitude": 18.94,
+      "longitude": -70.18
+    },
+    {
+      "mine": "Turquoise Ridge",
+      "region": "Nevada",
+      "country": "United States",
+      "commodity": "gold",
+      "share": 61.5,
+      "latitude": 41.22,
+      "longitude": -117.23
+    },
+    {
+      "mine": "Kibali",
+      "region": "",
+      "country": "Democratic Republic of the Congo",
+      "commodity": "gold",
+      "share": 45.0,
+      "latitude": 3.11,
+      "longitude": 29.58
+    },
+    {
+      "mine": "North Mara",
+      "region": "",
+      "country": "Tanzania",
+      "commodity": "gold",
+      "share": 84.0,
+      "latitude": -1.43,
+      "longitude": 34.55
+    },
+    {
+      "mine": "Veladero",
+      "region": "San Juan",
+      "country": "Argentina",
+      "commodity": "gold",
+      "share": 50.0,
+      "latitude": -29.36,
+      "longitude": -69.94
+    },
+    {
+      "mine": "Lumwana",
+      "region": "",
+      "country": "Zambia",
+      "commodity": "copper",
+      "share": 100.0,
+      "latitude": -12.23,
+      "longitude": 25.82
+    }
+  ],
+  "AEM": [
+    {
+      "mine": "Detour Lake",
+      "region": "Ontario",
+      "country": "Canada",
+      "commodity": "gold",
+      "share": 100.0,
+      "latitude": 50.02,
+      "longitude": -79.72
+    },
+    {
+      "mine": "Canadian Malartic",
+      "region": "Quebec",
+      "country": "Canada",
+      "commodity": "gold",
+      "share": 100.0,
+      "latitude": 48.12,
+      "longitude": -78.06
+    },
+    {
+      "mine": "Meadowbank",
+      "region": "Nunavut",
+      "country": "Canada",
+      "commodity": "gold",
+      "share": 100.0,
+      "latitude": 65.02,
+      "longitude": -96.07
+    },
+    {
+      "mine": "Meliadine",
+      "region": "Nunavut",
+      "country": "Canada",
+      "commodity": "gold",
+      "share": 100.0,
+      "latitude": 63.03,
+      "longitude": -92.22
+    },
+    {
+      "mine": "LaRonde",
+      "region": "Quebec",
+      "country": "Canada",
+      "commodity": "gold",
+      "share": 100.0,
+      "latitude": 48.25,
+      "longitude": -78.43
+    },
+    {
+      "mine": "Macassa",
+      "region": "Ontario",
+      "country": "Canada",
+      "commodity": "gold",
+      "share": 100.0,
+      "latitude": 48.14,
+      "longitude": -80.07
+    },
+    {
+      "mine": "Kittila",
+      "region": "Lapland",
+      "country": "Finland",
+      "commodity": "gold",
+      "share": 100.0,
+      "latitude": 67.91,
+      "longitude": 25.4
+    },
+    {
+      "mine": "Fosterville",
+      "region": "Victoria",
+      "country": "Australia",
+      "commodity": "gold",
+      "share": 100.0,
+      "latitude": -36.72,
+      "longitude": 144.5
+    }
+  ],
+  "ANTO": [
+    {
+      "mine": "Los Pelambres",
+      "region": "Coquimbo",
+      "country": "Chile",
+      "commodity": "copper",
+      "share": 60.0,
+      "latitude": -31.72,
+      "longitude": -70.49
+    },
+    {
+      "mine": "Centinela",
+      "region": "Antofagasta",
+      "country": "Chile",
+      "commodity": "copper",
+      "share": 70.0,
+      "latitude": -22.95,
+      "longitude": -69.08
+    },
+    {
+      "mine": "Antucoya",
+      "region": "Antofagasta",
+      "country": "Chile",
+      "commodity": "copper",
+      "share": 70.0,
+      "latitude": -22.63,
+      "longitude": -69.88
+    },
+    {
+      "mine": "Zaldívar",
+      "region": "Antofagasta",
+      "country": "Chile",
+      "commodity": "copper",
+      "share": 50.0,
+      "latitude": -24.22,
+      "longitude": -69.08
+    }
+  ],
+  "BHP": [
+    {
+      "mine": "Escondida",
+      "region": "Atacama Desert",
+      "country": "Chile",
+      "commodity": "copper",
+      "share": 57.5,
+      "latitude": -24.27,
+      "longitude": -69.07
+    },
+    {
+      "mine": "Olympic Dam",
+      "region": "South Australia",
+      "country": "Australia",
+      "commodity": "copper",
+      "share": 100.0,
+      "latitude": -30.44,
+      "longitude": 136.89
+    },
+    {
+      "mine": "Spence",
+      "region": "Atacama Desert",
+      "country": "Chile",
+      "commodity": "copper",
+      "share": 100.0,
+      "latitude": -22.8,
+      "longitude": -69.25
+    },
+    {
+      "mine": "Antamina",
+      "region": "Ancash",
+      "country": "Peru",
+      "commodity": "copper",
+      "share": 33.75,
+      "latitude": -9.54,
+      "longitude": -77.06
+    },
+    {
+      "mine": "Western Australia Iron Ore",
+      "region": "Pilbara",
+      "country": "Australia",
+      "commodity": "iron ore",
+      "share": 85.0,
+      "latitude": -23.0,
+      "longitude": 118.92
+    },
+    {
+      "mine": "Samarco",
+      "region": "Minas Gerais",
+      "country": "Brazil",
+      "commodity": "iron ore",
+      "share": 50.0,
+      "latitude": -20.16,
+      "longitude": -43.5
+    },
+    {
+      "mine": "Goonyella Riverside",
+      "region": "Bowen Basin",
+      "country": "Australia",
+      "commodity": "steelmaking coal",
+      "share": 50.0,
+      "latitude": -21.79,
+      "longitude": 147.96
+    },
+    {
+      "mine": "Mt Arthur",
+      "region": "Hunter Valley",
+      "country": "Australia",
+      "commodity": "energy coal",
+      "share": 100.0,
+      "latitude": -32.34,
+      "longitude": 150.86
+    }
+  ],
+  "CIA": [
+    {
+      "mine": "Bloom Lake",
+      "region": "Quebec",
+      "country": "Canada",
+      "commodity": "iron ore",
+      "share": 100.0,
+      "latitude": 52.83,
+      "longitude": -67.27
+    },
+    {
+      "mine": "Rana Gruber",
+      "region": "Nordland",
+      "country": "Norway",
+      "commodity": "iron ore",
+      "share": 100.0,
+      "latitude": 66.41,
+      "longitude": 14.52
+    }
+  ],
+  "EVN": [
+    {
+      "mine": "Cowal",
+      "region": "New South Wales",
+      "country": "Australia",
+      "commodity": "gold",
+      "share": 100.0,
+      "latitude": -33.64,
+      "longitude": 147.41
+    },
+    {
+      "mine": "Mungari",
+      "region": "Western Australia",
+      "country": "Australia",
+      "commodity": "gold",
+      "share": 100.0,
+      "latitude": -30.64,
+      "longitude": 121.03
+    },
+    {
+      "mine": "Red Lake",
+      "region": "Ontario",
+      "country": "Canada",
+      "commodity": "gold",
+      "share": 100.0,
+      "latitude": 51.05,
+      "longitude": -93.73
+    },
+    {
+      "mine": "Ernest Henry",
+      "region": "Queensland",
+      "country": "Australia",
+      "commodity": "copper",
+      "share": 100.0,
+      "latitude": -20.44,
+      "longitude": 140.7
+    },
+    {
+      "mine": "Northparkes",
+      "region": "New South Wales",
+      "country": "Australia",
+      "commodity": "copper",
+      "share": 80.0,
+      "latitude": -32.91,
+      "longitude": 148.05
+    }
+  ],
+  "FCX": [
+    {
+      "mine": "Grasberg",
+      "region": "Central Papua",
+      "country": "Indonesia",
+      "commodity": "copper",
+      "share": 48.76,
+      "latitude": -4.08,
+      "longitude": 137.12
+    },
+    {
+      "mine": "Cerro Verde",
+      "region": "Arequipa",
+      "country": "Peru",
+      "commodity": "copper",
+      "share": 55.08,
+      "latitude": -16.53,
+      "longitude": -71.58
+    },
+    {
+      "mine": "Morenci",
+      "region": "Arizona",
+      "country": "United States",
+      "commodity": "copper",
+      "share": 72.0,
+      "latitude": 33.07,
+      "longitude": -109.35
+    },
+    {
+      "mine": "Safford",
+      "region": "Arizona",
+      "country": "United States",
+      "commodity": "copper",
+      "share": 100.0,
+      "latitude": 32.96,
+      "longitude": -109.7
+    },
+    {
+      "mine": "Sierrita",
+      "region": "Arizona",
+      "country": "United States",
+      "commodity": "copper",
+      "share": 100.0,
+      "latitude": 31.88,
+      "longitude": -111.1
+    },
+    {
+      "mine": "Chino",
+      "region": "New Mexico",
+      "country": "United States",
+      "commodity": "copper",
+      "share": 100.0,
+      "latitude": 32.79,
+      "longitude": -108.08
+    },
+    {
+      "mine": "Bagdad",
+      "region": "Arizona",
+      "country": "United States",
+      "commodity": "copper",
+      "share": 100.0,
+      "latitude": 34.59,
+      "longitude": -113.17
+    },
+    {
+      "mine": "El Abra",
+      "region": "Antofagasta",
+      "country": "Chile",
+      "commodity": "copper",
+      "share": 51.0,
+      "latitude": -21.92,
+      "longitude": -68.83
+    }
+  ],
+  "FMG": [
+    {
+      "mine": "Solomon",
+      "region": "Pilbara",
+      "country": "Australia",
+      "commodity": "iron ore",
+      "share": 100.0,
+      "latitude": -22.16,
+      "longitude": 117.87
+    },
+    {
+      "mine": "Christmas Creek",
+      "region": "Pilbara",
+      "country": "Australia",
+      "commodity": "iron ore",
+      "share": 100.0,
+      "latitude": -22.38,
+      "longitude": 119.76
+    },
+    {
+      "mine": "Cloudbreak",
+      "region": "Pilbara",
+      "country": "Australia",
+      "commodity": "iron ore",
+      "share": 100.0,
+      "latitude": -22.33,
+      "longitude": 119.39
+    },
+    {
+      "mine": "Eliwana",
+      "region": "Pilbara",
+      "country": "Australia",
+      "commodity": "iron ore",
+      "share": 100.0,
+      "latitude": -22.49,
+      "longitude": 116.83
+    },
+    {
+      "mine": "Iron Bridge",
+      "region": "Pilbara",
+      "country": "Australia",
+      "commodity": "iron ore",
+      "share": 69.0,
+      "latitude": -21.25,
+      "longitude": 119.06
+    }
+  ],
+  "KIO": [
+    {
+      "mine": "Sishen",
+      "region": "Northern Cape",
+      "country": "South Africa",
+      "commodity": "iron ore",
+      "share": 75.4,
+      "latitude": -27.73,
+      "longitude": 23.01
+    },
+    {
+      "mine": "Kolomela",
+      "region": "Northern Cape",
+      "country": "South Africa",
+      "commodity": "iron ore",
+      "share": 75.4,
+      "latitude": -28.39,
+      "longitude": 22.98
+    }
+  ],
+  "LUN": [
+    {
+      "mine": "Candelaria",
+      "region": "Atacama",
+      "country": "Chile",
+      "commodity": "copper",
+      "share": 80.0,
+      "latitude": -27.51,
+      "longitude": -70.29
+    },
+    {
+      "mine": "Caserones",
+      "region": "Atacama",
+      "country": "Chile",
+      "commodity": "copper",
+      "share": 70.0,
+      "latitude": -28.13,
+      "longitude": -69.63
+    },
+    {
+      "mine": "Chapada",
+      "region": "Goiás",
+      "country": "Brazil",
+      "commodity": "copper",
+      "share": 100.0,
+      "latitude": -14.23,
+      "longitude": -49.37
+    }
+  ],
+  "MIN": [
+    {
+      "mine": "Onslow Iron",
+      "region": "Pilbara",
+      "country": "Australia",
+      "commodity": "iron ore",
+      "share": 57.0,
+      "latitude": -22.08,
+      "longitude": 116.22
+    },
+    {
+      "mine": "Iron Valley",
+      "region": "Pilbara",
+      "country": "Australia",
+      "commodity": "iron ore",
+      "share": 100.0,
+      "latitude": -22.72,
+      "longitude": 119.32
+    },
+    {
+      "mine": "Lamb Creek",
+      "region": "Pilbara",
+      "country": "Australia",
+      "commodity": "iron ore",
+      "share": 100.0,
+      "latitude": -22.81,
+      "longitude": 118.87
+    },
+    {
+      "mine": "Wodgina",
+      "region": "Pilbara",
+      "country": "Australia",
+      "commodity": "lithium",
+      "share": 50.0,
+      "latitude": -21.17,
+      "longitude": 118.68
+    },
+    {
+      "mine": "Mt Marion",
+      "region": "Goldfields",
+      "country": "Australia",
+      "commodity": "lithium",
+      "share": 50.0,
+      "latitude": -31.07,
+      "longitude": 121.46
+    },
+    {
+      "mine": "Bald Hill",
+      "region": "Western Australia",
+      "country": "Australia",
+      "commodity": "lithium",
+      "share": 100.0,
+      "latitude": -31.51,
+      "longitude": 122.18
+    }
+  ],
+  "NEM": [
+    {
+      "mine": "Peñasquito",
+      "region": "Zacatecas",
+      "country": "Mexico",
+      "commodity": "gold",
+      "share": 100.0,
+      "latitude": 24.63,
+      "longitude": -101.7
+    },
+    {
+      "mine": "Ahafo South",
+      "region": "Ahafo",
+      "country": "Ghana",
+      "commodity": "gold",
+      "share": 100.0,
+      "latitude": 7.02,
+      "longitude": -2.36
+    },
+    {
+      "mine": "Boddington",
+      "region": "Western Australia",
+      "country": "Australia",
+      "commodity": "gold",
+      "share": 100.0,
+      "latitude": -32.75,
+      "longitude": 116.36
+    },
+    {
+      "mine": "Cadia",
+      "region": "New South Wales",
+      "country": "Australia",
+      "commodity": "gold",
+      "share": 100.0,
+      "latitude": -33.47,
+      "longitude": 149.01
+    },
+    {
+      "mine": "Lihir",
+      "region": "New Ireland",
+      "country": "Papua New Guinea",
+      "commodity": "gold",
+      "share": 100.0,
+      "latitude": -3.13,
+      "longitude": 152.64
+    },
+    {
+      "mine": "Yanacocha",
+      "region": "Cajamarca",
+      "country": "Peru",
+      "commodity": "gold",
+      "share": 100.0,
+      "latitude": -6.98,
+      "longitude": -78.51
+    },
+    {
+      "mine": "Carlin",
+      "region": "Nevada",
+      "country": "United States",
+      "commodity": "gold",
+      "share": 38.5,
+      "latitude": 40.97,
+      "longitude": -116.35
+    },
+    {
+      "mine": "Tanami",
+      "region": "Northern Territory",
+      "country": "Australia",
+      "commodity": "gold",
+      "share": 100.0,
+      "latitude": -20.53,
+      "longitude": 129.93
+    }
+  ],
+  "NST": [
+    {
+      "mine": "KCGM (Super Pit)",
+      "region": "Western Australia",
+      "country": "Australia",
+      "commodity": "gold",
+      "share": 100.0,
+      "latitude": -30.78,
+      "longitude": 121.5
+    },
+    {
+      "mine": "Pogo",
+      "region": "Alaska",
+      "country": "United States",
+      "commodity": "gold",
+      "share": 100.0,
+      "latitude": 64.26,
+      "longitude": -146.11
+    },
+    {
+      "mine": "Thunderbox",
+      "region": "Western Australia",
+      "country": "Australia",
+      "commodity": "gold",
+      "share": 100.0,
+      "latitude": -28.19,
+      "longitude": 121.01
+    },
+    {
+      "mine": "Carosue Dam",
+      "region": "Western Australia",
+      "country": "Australia",
+      "commodity": "gold",
+      "share": 100.0,
+      "latitude": -30.16,
+      "longitude": 122.36
+    },
+    {
+      "mine": "Jundee",
+      "region": "Western Australia",
+      "country": "Australia",
+      "commodity": "gold",
+      "share": 100.0,
+      "latitude": -26.37,
+      "longitude": 120.6
+    },
+    {
+      "mine": "Kanowna Belle",
+      "region": "Western Australia",
+      "country": "Australia",
+      "commodity": "gold",
+      "share": 100.0,
+      "latitude": -30.61,
+      "longitude": 121.58
+    },
+    {
+      "mine": "South Kalgoorlie",
+      "region": "Western Australia",
+      "country": "Australia",
+      "commodity": "gold",
+      "share": 100.0,
+      "latitude": -31.03,
+      "longitude": 121.6
+    },
+    {
+      "mine": "Bronzewing",
+      "region": "Western Australia",
+      "country": "Australia",
+      "commodity": "gold",
+      "share": 100.0,
+      "latitude": -27.42,
+      "longitude": 120.94
+    }
+  ],
+  "RIO": [
+    {
+      "mine": "Hamersley",
+      "region": "Pilbara",
+      "country": "Australia",
+      "commodity": "iron ore",
+      "share": 100.0,
+      "latitude": -22.53,
+      "longitude": 119.04
+    },
+    {
+      "mine": "Hope Downs",
+      "region": "Pilbara",
+      "country": "Australia",
+      "commodity": "iron ore",
+      "share": 50.0,
+      "latitude": -22.95,
+      "longitude": 119.12
+    },
+    {
+      "mine": "West Angelas",
+      "region": "Pilbara",
+      "country": "Australia",
+      "commodity": "iron ore",
+      "share": 53.0,
+      "latitude": -23.19,
+      "longitude": 118.79
+    },
+    {
+      "mine": "Iron Ore Company of Canada",
+      "region": "Newfoundland and Labrador",
+      "country": "Canada",
+      "commodity": "iron ore",
+      "share": 58.7,
+      "latitude": 53.04,
+      "longitude": -66.94
+    },
+    {
+      "mine": "Escondida",
+      "region": "Atacama Desert",
+      "country": "Chile",
+      "commodity": "copper",
+      "share": 30.0,
+      "latitude": -24.27,
+      "longitude": -69.07
+    },
+    {
+      "mine": "Oyu Tolgoi",
+      "region": "South Gobi",
+      "country": "Mongolia",
+      "commodity": "copper",
+      "share": 66.0,
+      "latitude": 43.01,
+      "longitude": 106.84
+    },
+    {
+      "mine": "Kennecott (Bingham Canyon)",
+      "region": "Utah",
+      "country": "United States",
+      "commodity": "copper",
+      "share": 100.0,
+      "latitude": 40.52,
+      "longitude": -112.09
+    },
+    {
+      "mine": "Weipa",
+      "region": "Queensland",
+      "country": "Australia",
+      "commodity": "bauxite",
+      "share": 100.0,
+      "latitude": -12.95,
+      "longitude": 141.68
+    }
+  ],
+  "S32": [
+    {
+      "mine": "Sierra Gorda",
+      "region": "Antofagasta",
+      "country": "Chile",
+      "commodity": "copper",
+      "share": 45.0,
+      "latitude": -22.85,
+      "longitude": -69.34
+    },
+    {
+      "mine": "GEMCO (Groote Eylandt)",
+      "region": "Northern Territory",
+      "country": "Australia",
+      "commodity": "manganese",
+      "share": 60.0,
+      "latitude": -13.99,
+      "longitude": 136.45
+    },
+    {
+      "mine": "Mamatwan",
+      "region": "Northern Cape",
+      "country": "South Africa",
+      "commodity": "manganese",
+      "share": 44.4,
+      "latitude": -27.24,
+      "longitude": 22.93
+    },
+    {
+      "mine": "Wessels",
+      "region": "Northern Cape",
+      "country": "South Africa",
+      "commodity": "manganese",
+      "share": 44.4,
+      "latitude": -27.14,
+      "longitude": 22.87
+    },
+    {
+      "mine": "Cannington",
+      "region": "Queensland",
+      "country": "Australia",
+      "commodity": "silver",
+      "share": 100.0,
+      "latitude": -21.87,
+      "longitude": 140.92
+    },
+    {
+      "mine": "Worsley (Boddington bauxite)",
+      "region": "Western Australia",
+      "country": "Australia",
+      "commodity": "bauxite",
+      "share": 86.0,
+      "latitude": -32.93,
+      "longitude": 116.46
+    },
+    {
+      "mine": "MRN (Porto Trombetas)",
+      "region": "Pará",
+      "country": "Brazil",
+      "commodity": "bauxite",
+      "share": 33.0,
+      "latitude": -1.68,
+      "longitude": -56.45
+    }
+  ],
+  "SCCO": [
+    {
+      "mine": "Buenavista",
+      "region": "Sonora",
+      "country": "Mexico",
+      "commodity": "copper",
+      "share": 100.0,
+      "latitude": 30.96,
+      "longitude": -110.34
+    },
+    {
+      "mine": "Toquepala",
+      "region": "Tacna",
+      "country": "Peru",
+      "commodity": "copper",
+      "share": 100.0,
+      "latitude": -17.25,
+      "longitude": -70.61
+    },
+    {
+      "mine": "Cuajone",
+      "region": "Moquegua",
+      "country": "Peru",
+      "commodity": "copper",
+      "share": 100.0,
+      "latitude": -17.04,
+      "longitude": -70.71
+    },
+    {
+      "mine": "La Caridad",
+      "region": "Sonora",
+      "country": "Mexico",
+      "commodity": "copper",
+      "share": 100.0,
+      "latitude": 30.31,
+      "longitude": -109.56
+    },
+    {
+      "mine": "Santa Barbara",
+      "region": "Chihuahua",
+      "country": "Mexico",
+      "commodity": "silver",
+      "share": 100.0,
+      "latitude": 26.81,
+      "longitude": -105.82
+    },
+    {
+      "mine": "San Martin",
+      "region": "Zacatecas",
+      "country": "Mexico",
+      "commodity": "silver",
+      "share": 100.0,
+      "latitude": 23.63,
+      "longitude": -103.74
+    },
+    {
+      "mine": "Charcas",
+      "region": "San Luis Potosí",
+      "country": "Mexico",
+      "commodity": "zinc",
+      "share": 100.0,
+      "latitude": 23.14,
+      "longitude": -101.15
+    }
+  ],
+  "SFR": [
+    {
+      "mine": "MATSA",
+      "region": "Huelva",
+      "country": "Spain",
+      "commodity": "copper",
+      "share": 100.0,
+      "latitude": 37.78,
+      "longitude": -6.76
+    },
+    {
+      "mine": "Motheo",
+      "region": "Ghanzi",
+      "country": "Botswana",
+      "commodity": "copper",
+      "share": 100.0,
+      "latitude": -21.33,
+      "longitude": 22.3
+    }
+  ],
+  "VALE": [
+    {
+      "mine": "Serra Sul (S11D)",
+      "region": "Pará",
+      "country": "Brazil",
+      "commodity": "iron ore",
+      "share": 100.0,
+      "latitude": -6.41,
+      "longitude": -50.33
+    },
+    {
+      "mine": "Serra Norte (Carajás)",
+      "region": "Pará",
+      "country": "Brazil",
+      "commodity": "iron ore",
+      "share": 100.0,
+      "latitude": -6.07,
+      "longitude": -50.16
+    },
+    {
+      "mine": "Vargem Grande",
+      "region": "Minas Gerais",
+      "country": "Brazil",
+      "commodity": "iron ore",
+      "share": 100.0,
+      "latitude": -20.09,
+      "longitude": -43.94
+    },
+    {
+      "mine": "Minas Centrais (Brucutu)",
+      "region": "Minas Gerais",
+      "country": "Brazil",
+      "commodity": "iron ore",
+      "share": 100.0,
+      "latitude": -19.87,
+      "longitude": -43.4
+    },
+    {
+      "mine": "Mariana",
+      "region": "Minas Gerais",
+      "country": "Brazil",
+      "commodity": "iron ore",
+      "share": 100.0,
+      "latitude": -20.2,
+      "longitude": -43.44
+    },
+    {
+      "mine": "Itabira",
+      "region": "Minas Gerais",
+      "country": "Brazil",
+      "commodity": "iron ore",
+      "share": 100.0,
+      "latitude": -19.63,
+      "longitude": -43.25
+    },
+    {
+      "mine": "Salobo",
+      "region": "Pará",
+      "country": "Brazil",
+      "commodity": "copper",
+      "share": 90.0,
+      "latitude": -5.79,
+      "longitude": -50.53
+    },
+    {
+      "mine": "Sudbury",
+      "region": "Ontario",
+      "country": "Canada",
+      "commodity": "nickel",
+      "share": 90.0,
+      "latitude": 46.49,
+      "longitude": -81.07
+    }
+  ]
+};

@@ -23,7 +23,7 @@ Run the tests with `.venv/bin/python -m pytest`.
 
 ## Web version
 
-`web/` has the same two pages in plain HTML, CSS and JavaScript. Open `web/index.html` in a browser; there is nothing to install or run.
+`web/` has the same two pages in plain HTML, CSS and JavaScript, plus a business description, revenue by customer location and a map of each company's main mines. Open `web/index.html` in a browser; there is nothing to install or run.
 
 | File | What it does |
 |---|---|
@@ -31,6 +31,7 @@ Run the tests with `.venv/bin/python -m pytest`.
 | style.css | The look |
 | app.js | Works out the numbers and fills in the page |
 | data.js | The figures, made by `build_data.py` |
+| world.js | Country outlines for the mine map, simplified from [Natural Earth](https://www.naturalearthdata.com/) (public domain) |
 
 Test its calculations with `node web/test.js`.
 

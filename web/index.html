@@ -47,11 +47,9 @@
         </div>
       </section>
       <section>
-        <h2>What it produces</h2>
-        <table>
-          <thead><tr><th>Commodity</th><th class="number">Output</th><th>Unit</th><th class="number">Year</th></tr></thead>
-          <tbody id="produces"></tbody>
-        </table>
+        <h2>Where the mines are <small>Colour shows main product</small></h2>
+        <svg class="map" viewBox="0 0 440 236" aria-hidden="true"><path id="world"/><g id="pins"></g></svg>
+        <ol class="mines" id="mines"></ol>
       </section>
       <section>
         <h2>Key financials <small id="currency"></small></h2>
@@ -86,6 +84,7 @@
   </main>
 
   <script src="data.js"></script>
+  <script src="world.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

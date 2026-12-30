@@ -89,6 +89,42 @@ function customerSplit(ticker) {
   return parts;
 }
 
+// Latitude to a height on the map. World maps in this style (Mercator) stretch the far north and south
+const mapHeight = (latitude) => (-Math.log(Math.tan(Math.PI / 4 + (latitude * Math.PI) / 360)) * 180) / Math.PI;
+
+// "Pilbara, Australia", but only "Western Australia" when the region already says the country
+const place = (mine) => (!mine.region ? mine.country : mine.region.endsWith(mine.country) ? mine.region : `${mine.region}, ${mine.country}`);
+
+// Zooms the map in on a company's mines, and says where each numbered pin goes
+function mineMap(ticker) {
+  const [width, height, gap] = [440, 236, 20]; // the map's size in index.html, and the space each pin needs
+  const spots = MINES[ticker].map((mine) => ({ x: mine.longitude, y: mapHeight(mine.latitude) }));
+  const [left, right] = [Math.min(...spots.map((spot) => spot.x)), Math.max(...spots.map((spot) => spot.x))];
+  const [top, bottom] = [Math.min(...spots.map((spot) => spot.y)), Math.max(...spots.map((spot) => spot.y))];
+  // How many degrees wide the map is: the mines plus a margin, but at least 40 so you can tell which country it is
+  const degrees = Math.min(360, Math.max(40, (right - left) * 1.3, ((bottom - top) * 1.4 * width) / height));
+  const zoom = width / degrees;
+  const startX = Math.min(180 - degrees, Math.max(-180, (left + right - degrees) / 2)); // never past the edge of the world
+  const startY = Math.min(75 - height / zoom, (top + bottom - height / zoom) / 2); // 75 is just below South America
+
+  const pins = spots.map((spot) => ({ x: (spot.x - startX) * zoom, y: (spot.y - startY) * zoom }));
+  const real = pins.map((pin) => ({ ...pin }));
+  // Mines close together would hide each other, so push their pins apart a little at a time
+  for (let round = 0; round < 200; round++) {
+    for (let a = 0; a < pins.length; a++) {
+      for (let b = a + 1; b < pins.length; b++) {
+        const [x, y] = [pins[b].x - pins[a].x, pins[b].y - pins[a].y];
+        const distance = Math.hypot(x, y) || 0.01;
+        if (distance >= gap) continue;
+        const push = (gap - distance) / 2 / distance;
+        pins[a].x -= x * push; pins[a].y -= y * push;
+        pins[b].x += x * push; pins[b].y += y * push;
+      }
+    }
+  }
+  return { zoom, startX, startY, pins: pins.map((pin, i) => ({ ...pin, realX: real[i].x, realY: real[i].y })) };
+}
+
 const produces = (ticker) => newestBy("commodity", find({ ticker, metric: "production" }));
 
 function sells(ticker) {
@@ -136,7 +172,12 @@ function showCompany(ticker) {
   fill("locations", customers.map((part) => `<li>${part.name}<span><i style="width: ${(part.share / widest) * 100}%"></i></span><b>${part.share}%</b></li>`).join(""));
   fill("locations-note", published ? "" : "* This company doesn't publish its revenue by customer location");
 
-  fill("produces", produces(ticker).map((row) => `<tr><td>${capitalise(row.commodity)}</td><td class="number">${withCommas(row.value)}</td><td>${row.unit}</td><td class="number">${row.year}</td></tr>`).join(""));
+  const map = mineMap(ticker);
+  const colours = MINES[ticker].map((mine) => `--pin: ${COLOURS[mine.commodity] || OTHER_COLOUR}; --number: ${mine.commodity === "iron ore" ? "white" : "#18181a"}`); // white is easier to read on iron ore's dark red
+  document.getElementById("world").setAttribute("transform", `scale(${map.zoom}) translate(${-map.startX} ${-map.startY}) scale(0.1)`); // 0.1 because world.js is in tenths of a degree
+  fill("pins", map.pins.map((pin) => `<path d="M${pin.x} ${pin.y}L${pin.realX} ${pin.realY}"/>`).join("") // a line back to the real spot, for pins that were pushed
+    + map.pins.map((pin, i) => `<circle cx="${pin.x}" cy="${pin.y}" r="9" style="${colours[i]}"/><text x="${pin.x}" y="${pin.y}" style="${colours[i]}">${i + 1}</text>`).join(""));
+  fill("mines", MINES[ticker].map((mine, i) => `<li><i style="${colours[i]}">${i + 1}</i><div>${mine.mine}${mine.share < 100 ? ` (${mine.share}%)` : ""}<small>${capitalise(mine.commodity)} · ${place(mine)}</small></div></li>`).join(""));
 
   const years = [year - 2, year - 1, year];
   const tallest = Math.max(...years.map((y) => get(ticker, "revenue", y)));
@@ -172,6 +213,7 @@ function showPage(name) {
 }
 
 function start() {
+  document.getElementById("world").setAttribute("d", WORLD);
   const company = document.getElementById("company");
   const commodity = document.getElementById("commodity");
   fill("company", Object.keys(COMPANIES).map((ticker) => `<option value="${ticker}">${COMPANIES[ticker]}</option>`).join(""));
