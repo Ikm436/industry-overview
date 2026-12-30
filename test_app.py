@@ -50,7 +50,7 @@ def test_dropdown_has_every_commodity_in_the_data():
 def test_chart_of_revenue_and_ebitda():
     page = open_page()
     page.tabs[0].selectbox[0].select("BHP").run()
-    chart = page.tabs[0].get("arrow_vega_lite_chart")[0]
+    chart = page.tabs[0].get("arrow_vega_lite_chart")[1]
     bars = pa.ipc.open_stream(chart.proto.datasets[0].data.data).read_pandas()
     assert set(bars["year"]) == {"FY24", "FY25", "FY26"} and len(bars) == 6  # newest 3 years x 2 measures
     newest = bars[bars["year"] == "FY26"].set_index("name")["billions"]
@@ -111,7 +111,7 @@ def test_summary_sentence():
         ("FMG", "Revenue rose 9% in FY26, and EBITDA margin stayed at 51%"),
     ]:
         page.tabs[0].selectbox[0].select(ticker).run()
-        assert page.tabs[0].markdown[0].value == summary
+        assert page.tabs[0].markdown[1].value == summary
 
 
 def test_margin_row():
@@ -144,7 +144,7 @@ def test_net_debt_line():
         ("CIA", "Net debt not published"),
     ]:
         page.tabs[0].selectbox[0].select(ticker).run()
-        assert page.tabs[0].markdown[1].value == f":gray[Balance sheet] {balance}"
+        assert page.tabs[0].markdown[2].value == f":gray[Balance sheet] {balance}"
 
 
 def test_revenue_split():
@@ -155,10 +155,21 @@ def test_revenue_split():
         ("SFR", "FY26", ["Copper 70%", "Silver 15%", "Zinc 14%", "Gold 0.5%", "Not broken out 0.5%"]),  # only a published split
     ]:
         page.tabs[0].selectbox[0].select(ticker).run()
-        assert page.tabs[0].caption[-1].value == f"{year}, share of revenue"
-        bar = page.tabs[0].get("arrow_vega_lite_chart")[1]
+        assert f"{year}, share of revenue" in [caption.value for caption in page.tabs[0].caption]
+        bar = page.tabs[0].get("arrow_vega_lite_chart")[0]
         pieces = pa.ipc.open_stream(bar.proto.datasets[0].data.data).read_pandas().sort_values("place")
         assert list(pieces["label"]) == shares
+
+
+def test_sells():
+    page = open_page()
+    for ticker, sells in [
+        ("BHP", "Copper, iron ore, steelmaking coal, energy coal"),
+        ("LUN", "Copper, gold"),  # not the zinc and nickel mines it sold
+        ("S32", "Copper, alumina, aluminium, manganese, silver, lead, nickel"),  # mostly grey split, so what it produces
+    ]:
+        page.tabs[0].selectbox[0].select(ticker).run()
+        assert page.tabs[0].markdown[0].value == f":gray[Sells] {sells}"
 
 
 def test_what_a_company_produces():
@@ -173,7 +184,7 @@ def test_what_a_company_produces():
 
 def test_card_titles():
     company_tab, industry_tab = open_page().tabs
-    assert [title.value.lower() for title in company_tab.subheader] == ["key financials", "revenue breakdown", "what it produces"]
+    assert [title.value.lower() for title in company_tab.subheader] == ["business description", "what it produces", "revenue breakdown", "key financials"]
     assert [title.value for title in industry_tab.subheader] == ["Output by company", "EBITDA margin (%)"]
 
 

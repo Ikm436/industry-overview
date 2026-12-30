@@ -56,8 +56,12 @@ with company_tab:
     revenue = get(ticker, "revenue", latest)  # get = one number, load = a whole table
     margin = get(ticker, "ebitda_margin", latest)
     st.caption(f"FY{latest % 100} revenue {money[:3]} {revenue / 1000:.1f}bn")  # % 100 = last two digits, / 1000 = millions to billions
-    left,right = st.columns(2)  # two cards side by side, the indent decides what goes in each
-    with left.container(border = True ):
+    left,right = st.columns(2)  # two cards side by side, the side decides where a box goes
+    business = left.container(border=True)  # boxes show in the order they're made here, not the order they're filled below
+    output_box = left.container(border=True)
+    breakdown = right.container(border=True)
+    key_numbers = right.container(border=True)
+    with key_numbers:
         st.subheader("Key financials")
         st.caption(f"{money[:3]} billion")
         old_revenue = get(ticker, "revenue", latest - 1)  # the year before, to compare with
@@ -97,7 +101,7 @@ with company_tab:
             balance = f"Net debt {money[:3]} {net_debt / 1000:.1f}bn"
         st.write(f":gray[Balance sheet] {balance}")  # :gray[...] makes those words grey
 
-    with right.container(border=True):
+    with breakdown:
         st.subheader("Revenue breakdown")
         split = pd.DataFrame(load(ticker=ticker, metric=["revenue_share", "revenue_share_calculated"]))  # % of revenue from each commodity
         split = split.dropna(subset=["std_value"])  # some companies stopped publishing it, so newer years can be empty
@@ -124,7 +128,7 @@ with company_tab:
             )
             st.altair_chart(stripe)
 
-    with right.container(border= True):
+    with output_box:
         st.subheader("What it produces")
         produces = pd.DataFrame(load(ticker=ticker, metric="production", asset="group"))
         produces = produces.drop_duplicates("commodity", keep="last")  # one row for each commodity, its newest year
@@ -135,6 +139,16 @@ with company_tab:
             "std_unit": "Unit",
             "fiscal_year": "Year",
         })  # left = name in the data, right = name people see
+
+    with business:  # filled last, because it needs split and produces from above
+        st.subheader("Business description")
+        if rest > 50:  # mostly grey, e.g. South32, so the split misses most of what it sells
+            sells = list(produces["commodity"])
+        else:
+            sells = list(split["commodity"])  # biggest first
+        if "not broken out" in sells:
+            sells.remove("not broken out")
+        st.write(f":gray[Sells] {', '.join(sells).capitalize()}")  # join puts a comma between each
 
 
 
