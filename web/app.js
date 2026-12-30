@@ -130,12 +130,11 @@ function showCompany(ticker) {
   fill("shares", split.parts.map((part) => `<li><i style="background: ${COLOURS[part.name]}"></i>${capitalise(part.name)}<b>${part.share}%</b></li>`).join(""));
 
   const customers = customerSplit(ticker);
-  document.getElementById("locations-box").hidden = customers.length === 0;
-  if (customers.length > 0) {
-    const widest = Math.max(...customers.map((part) => part.share));
-    fill("locations-year", fy(LOCATIONS[ticker][0].year));
-    fill("locations", customers.map((part) => `<li>${part.name}<span><i style="width: ${(part.share / widest) * 100}%"></i></span><b>${part.share}%</b></li>`).join(""));
-  }
+  const published = customers.length > 0;
+  const widest = Math.max(...customers.map((part) => part.share));
+  fill("locations-title", "By customer location" + (published ? `, ${fy(LOCATIONS[ticker][0].year)}` : "*"));
+  fill("locations", customers.map((part) => `<li>${part.name}<span><i style="width: ${(part.share / widest) * 100}%"></i></span><b>${part.share}%</b></li>`).join(""));
+  fill("locations-note", published ? "" : "* This company doesn't publish its revenue by customer location");
 
   fill("produces", produces(ticker).map((row) => `<tr><td>${capitalise(row.commodity)}</td><td class="number">${withCommas(row.value)}</td><td>${row.unit}</td><td class="number">${row.year}</td></tr>`).join(""));
 
