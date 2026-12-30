@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mining industry overview</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- This file is the structure. app.js fills in everything with an id. -->
+  <nav class="switch" aria-label="Page">
+    <button id="show-company" aria-pressed="true">Company</button>
+    <button id="show-industry" aria-pressed="false">Industry</button>
+  </nav>
+
+  <main id="company-page">
+    <header>
+      <h1 class="picker"><span id="company-name"></span><select id="company" aria-label="Company"></select></h1>
+      <p class="muted" id="headline"></p>
+    </header>
+    <div class="grid">
+      <section>
+        <h2>Business description</h2>
+        <dl><dt>Sells</dt><dd id="sells"></dd></dl>
+      </section>
+      <section>
+        <h2>Revenue breakdown <small id="split-year"></small></h2>
+        <div class="stripe" id="stripe" aria-hidden="true"></div>
+        <ul class="shares" id="shares"></ul>
+      </section>
+      <section>
+        <h2>What it produces</h2>
+        <table>
+          <thead><tr><th>Commodity</th><th class="number">Output</th><th>Unit</th><th class="number">Year</th></tr></thead>
+          <tbody id="produces"></tbody>
+        </table>
+      </section>
+      <section>
+        <h2>Key financials <small id="currency"></small></h2>
+        <p id="summary"></p>
+        <p class="legend"><i class="revenue"></i>Revenue <i class="ebitda"></i>EBITDA</p>
+        <div class="years" id="bars"></div>
+        <p class="muted line-above">EBITDA margin (EBITDA as a share of revenue)</p>
+        <div class="years margins" id="margins"></div>
+        <dl class="line-above"><dt>Balance sheet</dt><dd id="balance"></dd></dl>
+      </section>
+    </div>
+  </main>
+
+  <main id="industry-page" hidden>
+    <header>
+      <h1 class="picker"><span id="commodity-name"></span><select id="commodity" aria-label="Commodity"></select></h1>
+      <p class="muted" id="commodity-headline"></p>
+    </header>
+    <div class="grid">
+      <section>
+        <h2>Output by company <small id="output-unit"></small></h2>
+        <ul class="output" id="output"></ul>
+      </section>
+      <section>
+        <h2>EBITDA margin <small>Newest year, best first</small></h2>
+        <table>
+          <thead><tr><th>Company</th><th class="number">Year</th><th class="number">Margin</th></tr></thead>
+          <tbody id="ranking"></tbody>
+        </table>
+      </section>
+    </div>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

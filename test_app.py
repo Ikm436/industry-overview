@@ -1,5 +1,6 @@
 """Run: .venv/bin/python -m pytest"""
 import json
+import runpy
 
 import pyarrow as pa
 import pytest
@@ -194,3 +195,8 @@ def test_tables_have_readable_headings():
         labels = json.loads(table.proto.columns)
         for column in table.value.columns:
             assert "_" not in labels[column]["label"], column
+
+
+def test_web_figures_are_up_to_date():
+    build_data = runpy.run_path("web/build_data.py")
+    assert build_data["OUTPUT"].read_text(encoding="utf-8") == build_data["build"]()  # if not, run: python web/build_data.py

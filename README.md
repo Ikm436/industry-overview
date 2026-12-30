@@ -21,10 +21,24 @@ python3 -m venv .venv
 
 Run the tests with `.venv/bin/python -m pytest`.
 
+## Web version
+
+`web/` has the same two pages in plain HTML, CSS and JavaScript. Open `web/index.html` in a browser; there is nothing to install or run.
+
+| File | What it does |
+|---|---|
+| index.html | The structure of the page |
+| style.css | The look |
+| app.js | Works out the numbers and fills in the page |
+| data.js | The figures, made by `build_data.py` |
+
+Test its calculations with `node web/test.js`.
+
 ## Update the figures
 
 After pushing changes to mining-research:
 
 ```bash
 .venv/bin/pip install --force-reinstall --no-deps git+https://github.com/Ikm436/mining-research.git
+.venv/bin/python web/build_data.py
 ```
