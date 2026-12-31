@@ -255,6 +255,7 @@ function showCommodity(commodity) {
   const rows = output(commodity);
   const colour = COLOURS[commodity] || OTHER_COLOUR;
   for (const metal of document.querySelectorAll("[data-metal]")) metal.classList.toggle("on", metal.dataset.metal === commodity);
+  for (const button of document.querySelectorAll("#commodities button")) button.setAttribute("aria-pressed", button.value === commodity);
   fill("commodity-name", capitalise(commodity));
   fill("commodity-headline", `${rows.length} of ${Object.keys(COMPANIES).length} companies report output`);
   fill("output-unit", `${rows[0].unit}, newest year`);
@@ -275,11 +276,14 @@ function showPage(name) {
 function start() {
   document.getElementById("world").setAttribute("d", WORLD);
   const company = document.getElementById("company");
-  const commodity = document.getElementById("commodity");
+  const commodities = document.getElementById("commodities");
   fill("company", Object.keys(COMPANIES).map((ticker) => `<option value="${ticker}">${COMPANIES[ticker]}</option>`).join(""));
-  fill("commodity", COMMODITIES.map((name) => `<option value="${name}">${capitalise(name)}</option>`).join(""));
+  fill("commodities", COMMODITIES.map((name) => `<button value="${name}"><i style="background: ${COLOURS[name] || OTHER_COLOUR}"></i>${capitalise(name)}</button>`).join(""));
   company.addEventListener("change", () => showCompany(company.value));
-  commodity.addEventListener("change", () => showCommodity(commodity.value));
+  commodities.addEventListener("click", (event) => {
+    const button = event.target.closest("button"); // nothing if the click landed between two buttons
+    if (button) showCommodity(button.value);
+  });
   document.getElementById("show-company").addEventListener("click", () => showPage("company"));
   document.getElementById("show-industry").addEventListener("click", () => showPage("industry"));
   for (const id of ["pins", "mines"]) {
@@ -293,16 +297,14 @@ function start() {
   const describe = (event) => fill("bubbles-note", event.target.closest("[data-note]")?.dataset.note || BUBBLES_NOTE); // the circle under the mouse, if there is one
   circles.addEventListener("mouseover", describe);
   circles.addEventListener("mouseleave", () => fill("bubbles-note", BUBBLES_NOTE));
-  circles.addEventListener("click", (event) => { // picks that metal, the same as the dropdown
+  circles.addEventListener("click", (event) => { // picks that metal, the same as its button
     describe(event); // for phones, which have no mouse
     const metal = event.target.closest("[data-metal]")?.dataset.metal;
-    if (!metal) return;
-    commodity.value = metal;
-    showCommodity(metal);
+    if (metal) showCommodity(metal);
   });
   showBubbles(); // before showCommodity, which outlines the picked one
   showCompany(company.value); // .value, because a browser can remember the last pick after a refresh
-  showCommodity(commodity.value);
+  showCommodity(COMMODITIES[0]);
   showRanking();
 }
 

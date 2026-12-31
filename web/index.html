@@ -65,7 +65,8 @@
 
   <main id="industry-page" hidden>
     <header>
-      <h1 id="bubbles-title">Metal markets</h1>
+      <h1 id="bubbles-title"></h1>
+      <div class="chips" id="commodities" role="group" aria-label="Commodity"></div>
     </header>
     <div class="grid">
       <section>
@@ -75,7 +76,7 @@
         <small>BHP counts all of the Escondida copper mine, and Rio Tinto counts its 30% too, so that part of copper shows twice. World output is for 2025, from the US Geological Survey. Prices are from the World Bank.</small>
       </section>
       <section>
-        <h2 class="picker"><span id="commodity-name"></span><select id="commodity" aria-label="Commodity"></select></h2>
+        <h2 id="commodity-name"></h2>
         <p class="muted" id="commodity-headline"></p>
         <h3>Output by company, <span id="output-unit"></span></h3>
         <ul class="output" id="output"></ul>
