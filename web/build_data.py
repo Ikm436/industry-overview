@@ -11,7 +11,6 @@ OUTPUT = Path(__file__).with_name("data.js")
 
 def build():
     rows = load(metric=METRICS, asset="group")  # "group" = whole company, not one mine
-    rows.sort(key=lambda row: (row["ticker"], row["fiscal_year"]))  # app.js needs oldest to newest, and a few arrive out of order
     lines = [
         json.dumps({
             "ticker": row["ticker"], "commodity": row["commodity"], "year": row["fiscal_year"], "metric": row["metric"],
