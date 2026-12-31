@@ -227,7 +227,6 @@ function highlight(number) {
 const BUBBLES_NOTE = "Small circles are our miners' share of world output. The grey space is everyone else. Pick a metal to see its miners.";
 
 function showBubbles() {
-  if (MARKETS.length === 0) return fill("bubbles-note", "Waiting for world output and prices from mining-research");
   const metals = bubbles(MARKETS);
   const money = (metal) => `US$${metal.value.toFixed(0)}bn`;
   const month = new Date(MARKETS[0].price_month).toLocaleString("en", { month: "long", year: "numeric", timeZone: "UTC" }); // "2026-11" becomes November 2026

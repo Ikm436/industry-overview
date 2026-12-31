@@ -3476,4 +3476,68 @@ const MINES = {
 };
 
 // Each metal's world output, price, and the two multiplied together (value, in US$ billion). Biggest first
-const MARKETS = [];
+const MARKETS = [
+  {
+    "commodity": "gold",
+    "output": 106097.0,
+    "output_unit": "koz",
+    "price": 3821.0,
+    "price_unit": "USD per oz",
+    "price_month": "2026-11",
+    "value": 405.396637
+  },
+  {
+    "commodity": "copper",
+    "output": 23000.0,
+    "output_unit": "kt",
+    "price": 13109.0,
+    "price_unit": "USD per t",
+    "price_month": "2026-11",
+    "value": 301.507
+  },
+  {
+    "commodity": "iron ore",
+    "output": 2600.0,
+    "output_unit": "Mt",
+    "price": 90.6,
+    "price_unit": "USD per t",
+    "price_month": "2026-11",
+    "value": 235.56
+  },
+  {
+    "commodity": "aluminium",
+    "output": 74000.0,
+    "output_unit": "kt",
+    "price": 3093.0,
+    "price_unit": "USD per t",
+    "price_month": "2026-11",
+    "value": 228.882
+  },
+  {
+    "commodity": "nickel",
+    "output": 3900.0,
+    "output_unit": "kt",
+    "price": 15646.0,
+    "price_unit": "USD per t",
+    "price_month": "2026-11",
+    "value": 61.0194
+  },
+  {
+    "commodity": "zinc",
+    "output": 13000.0,
+    "output_unit": "kt",
+    "price": 3735.0,
+    "price_unit": "USD per t",
+    "price_month": "2026-11",
+    "value": 48.555
+  },
+  {
+    "commodity": "silver",
+    "output": 835.9,
+    "output_unit": "Moz",
+    "price": 47.4,
+    "price_unit": "USD per oz",
+    "price_month": "2026-11",
+    "value": 39.62166
+  }
+];

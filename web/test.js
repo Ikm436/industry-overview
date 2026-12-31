@@ -56,6 +56,8 @@ assert.equal(newmont.share.toFixed(3), "5.889"); // 5,889 of 100,000
 assert.equal((newmont.r ** 2 / gold.r ** 2).toFixed(5), "0.05889"); // it fills the same share of the big circle
 assert.ok(gold.miners.every((miner) => miner.value !== null));
 const apart = (circles) => circles.every((a, i) => circles.slice(i + 1).every((b) => Math.hypot(a.x - b.x, a.y - b.y) > a.r + b.r - 0.01));
+assert.equal(run("MARKETS").length, 7);
+assert.ok(run("MARKETS").every((metal) => metal.value > 0)); // a blank would have no circle
 for (const markets of [trial, "MARKETS"]) {
   const metals = run(`bubbles(${markets})`);
   assert.ok(apart(metals), "big circles overlap");

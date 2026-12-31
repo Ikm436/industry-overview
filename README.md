@@ -2,7 +2,7 @@
 
 A dashboard that gives insights into the mining industry: how the sector works, who the key players and leaders are, and what moves them. The data covers 25 listed miners over five financial years.
 
-This repository is the front end: the pages, dropdowns and charts, built in Python with Streamlit. The figures and ratios come from my [mining-research](https://github.com/Ikm436/mining-research) repository, where every number links to a company filing.
+This repository is the front end: the pages, dropdowns and charts, built in Python with Streamlit. The figures and ratios come from my [mining-research](https://github.com/Ikm436/mining-research) repository, where every company figure links to its filing. World output comes from the US Geological Survey, and metal prices from the World Bank.
 
 Mining is the first industry.
 
