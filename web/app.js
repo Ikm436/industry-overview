@@ -1,8 +1,9 @@
 // The research data has tickers only, so names are set here
 const COMPANIES = {
-  ABX: "Barrick Mining", AEM: "Agnico Eagle Mines", ANTO: "Antofagasta", BHP: "BHP", CIA: "Champion Iron", EVN: "Evolution Mining",
-  FCX: "Freeport-McMoRan", FMG: "Fortescue", KIO: "Kumba Iron Ore", LUN: "Lundin Mining", MIN: "Mineral Resources", NEM: "Newmont",
-  NST: "Northern Star Resources", RIO: "Rio Tinto", S32: "South32", SCCO: "Southern Copper", SFR: "Sandfire Resources", VALE: "Vale",
+  "29M": "29Metals", ABX: "Barrick Mining", AEM: "Agnico Eagle Mines", AIS: "Aeris Resources", ANTO: "Antofagasta", BHP: "BHP", CIA: "Champion Iron",
+  EVN: "Evolution Mining", FCX: "Freeport-McMoRan", FM: "First Quantum Minerals", FMG: "Fortescue", GMD: "Genesis Minerals", KIO: "Kumba Iron Ore",
+  LUN: "Lundin Mining", MIN: "Mineral Resources", MMI: "Metro Mining", NEM: "Newmont", NIC: "Nickel Industries", NST: "Northern Star Resources",
+  RIO: "Rio Tinto", RMS: "Ramelius Resources", S32: "South32", SCCO: "Southern Copper", SFR: "Sandfire Resources", VALE: "Vale",
 };
 
 // Every commodity in the research data. Most companies first
@@ -14,7 +15,7 @@ const COMMODITIES = [
 // One colour per commodity, so copper is always copper-coloured
 const COLOURS = {
   "copper": "#c78f58", "iron ore": "#a5523f", "steelmaking coal": "#4a7ba6", "energy coal": "#cbd5e0", "gold": "#ecd566",
-  "silver": "#cbd5e0", "zinc": "#3a948b", "nickel": "#6fa3c9", "molybdenum": "#8379c4", "not broken out": "#3d3c42",
+  "silver": "#cbd5e0", "zinc": "#b072a4", "nickel": "#4da382", "molybdenum": "#8379c4", "not broken out": "#3d3c42",
   "aluminium": "#6fa3c9", "bauxite": "#e6d9c0", "alumina": "#5a5fb0", "lithium": "#8379c4",
 };
 const OTHER_COLOUR = "#88868e"; // lead, manganese and uranium
@@ -82,7 +83,8 @@ function revenueSplit(ticker) {
 function customerSplit(ticker) {
   const rows = LOCATIONS[ticker];
   if (rows.length === 0) return [];
-  const revenue = get(ticker, "revenue", rows[0].year); // not the rows added up: Lundin and Mineral Resources leave some revenue out
+  const listed = rows.reduce((sum, row) => sum + row.value, 0);
+  const revenue = Math.max(get(ticker, "revenue", rows[0].year), listed); // Lundin and Mineral Resources list less than their revenue, First Quantum a little more
   const parts = ABOUT[ticker].markets.split(", ").map((name) => ({ name, share: oneDecimal((rows.find((row) => row.name === name).value / revenue) * 100) }));
   const rest = oneDecimal(100 - parts.reduce((sum, part) => sum + part.share, 0));
   if (rest > 0) parts.push({ name: "Other", share: rest });
@@ -137,6 +139,26 @@ function sells(ticker) {
 const output = (commodity) => newestBy("ticker", find({ commodity, metric: "production" })).sort((a, b) => b.value - a.value);
 const ranking = () => newestBy("ticker", find({ metric: "ebitda_margin" })).sort((a, b) => b.value - a.value);
 
+const SIZE = 8.5; // bigger number, bigger circles
+
+// A big circle for each metal's world market, with its miners' small circles inside. r is the radius, x and y the middle
+function bubbles(markets) {
+  const metals = markets.map((market) => {
+    const r = Math.sqrt(market.value) * SIZE; // the square root, because people compare circles by area
+    const miners = output(market.commodity).map((row) => {
+      const share = (row.value / market.output) * 100; // % of world output
+      return { ...row, share, r: r * Math.sqrt(share / 100) };
+    });
+    d3.packSiblings(miners); // reads each r, and adds an x and y so none overlap
+    const down = Math.min(22, r - d3.packEnclose(miners).r - 3); // moves the miners down to leave room for the metal's name
+    for (const miner of miners) miner.y += down;
+    return { ...market, r, miners };
+  });
+  d3.packSiblings(metals); // the same again for the big circles
+  for (const metal of metals) [metal.x, metal.y] = [metal.y, metal.x]; // on its side, because the page is wider than it is tall
+  return metals;
+}
+
 
 // ---------- Putting them on the page ----------
 
@@ -145,6 +167,8 @@ const withCommas = (number) => number.toLocaleString("en", { minimumFractionDigi
 function fill(id, html) {
   document.getElementById(id).innerHTML = html;
 }
+
+const numberColour = (commodity) => (commodity === "iron ore" ? "white" : "#18181a"); // white is easier to read on iron ore's dark red
 
 function showCompany(ticker) {
   const year = latestYear(ticker);
@@ -173,7 +197,7 @@ function showCompany(ticker) {
   fill("locations-note", published ? "" : "* This company doesn't publish its revenue by customer location");
 
   const map = mineMap(ticker);
-  const colours = MINES[ticker].map((mine) => `--pin: ${COLOURS[mine.commodity] || OTHER_COLOUR}; --number: ${mine.commodity === "iron ore" ? "white" : "#18181a"}`); // white is easier to read on iron ore's dark red
+  const colours = MINES[ticker].map((mine) => `--pin: ${COLOURS[mine.commodity] || OTHER_COLOUR}; --number: ${numberColour(mine.commodity)}`);
   document.getElementById("world").setAttribute("transform", `scale(${map.zoom}) translate(${-map.startX} ${-map.startY}) scale(0.1)`); // 0.1 because world.js is in tenths of a degree
   fill("pins", map.pins.map((pin, i) => `<path data-mine="${i + 1}" d="M${pin.x} ${pin.y}L${pin.realX} ${pin.realY}"/>`).join("") // a line back to the real spot, for pins that were pushed
     + map.pins.map((pin, i) => `<g data-mine="${i + 1}" style="${colours[i]}"><circle cx="${pin.x}" cy="${pin.y}" r="9"/><text x="${pin.x}" y="${pin.y}">${i + 1}</text></g>`).join(""));
@@ -200,9 +224,38 @@ function highlight(number) {
   }
 }
 
+const BUBBLES_NOTE = "Small circles are our miners' share of world output. The grey space is everyone else. Pick a metal to see its miners.";
+
+function showBubbles() {
+  if (MARKETS.length === 0) return fill("bubbles-note", "Waiting for world output and prices from mining-research");
+  const metals = bubbles(MARKETS);
+  const money = (metal) => `US$${metal.value.toFixed(0)}bn`;
+  const month = new Date(MARKETS[0].price_month).toLocaleString("en", { month: "long", year: "numeric", timeZone: "UTC" }); // "2026-11" becomes November 2026
+  const [left, top] = [Math.min(...metals.map((metal) => metal.x - metal.r)), Math.min(...metals.map((metal) => metal.y - metal.r))];
+  const [right, bottom] = [Math.max(...metals.map((metal) => metal.x + metal.r)), Math.max(...metals.map((metal) => metal.y + metal.r))];
+
+  fill("bubbles-title", `${capitalise(metals[0].commodity)} is the biggest metal market, at ${money(metals[0])} a year`);
+  fill("bubbles-month", `World output × ${month} price`);
+  fill("bubbles-note", BUBBLES_NOTE);
+  const svg = document.getElementById("bubbles");
+  svg.setAttribute("viewBox", `${left} ${top} ${right - left} ${bottom - top}`);
+  svg.setAttribute("aria-label", metals.map((metal) => `${capitalise(metal.commodity)} ${money(metal)}`).join(", "));
+  fill("bubbles", metals.map((metal) => {
+    const about = `${capitalise(metal.commodity)}: ${metal.output.toLocaleString("en")} ${metal.output_unit} a year × ${metal.price.toLocaleString("en")} ${metal.price_unit} = ${money(metal)}`;
+    const miners = metal.miners.map((miner) => {
+      const share = miner.share < 0.1 ? "under 0.1" : miner.share.toFixed(1);
+      const name = miner.r > 19 ? `<text x="${miner.x}" y="${miner.y}">${miner.ticker}</text>` : ""; // only where it fits
+      return `<g class="miner" data-note="${COMPANIES[miner.ticker]}: ${share}% of the world's ${metal.commodity}, ${fy(miner.year)}"><circle cx="${miner.x}" cy="${miner.y}" r="${miner.r}"/>${name}</g>`;
+    }).join("");
+    return `<g class="metal" data-metal="${metal.commodity}" data-note="${about}" transform="translate(${metal.x} ${metal.y})" style="--metal: ${COLOURS[metal.commodity]}; --number: ${numberColour(metal.commodity)}">
+      <circle r="${metal.r}"/><text class="name" y="${18 - metal.r}">${capitalise(metal.commodity)}</text><text class="money" y="${33 - metal.r}">${money(metal)}</text>${miners}</g>`;
+  }).join(""));
+}
+
 function showCommodity(commodity) {
   const rows = output(commodity);
   const colour = COLOURS[commodity] || OTHER_COLOUR;
+  for (const metal of document.querySelectorAll("[data-metal]")) metal.classList.toggle("on", metal.dataset.metal === commodity);
   fill("commodity-name", capitalise(commodity));
   fill("commodity-headline", `${rows.length} of ${Object.keys(COMPANIES).length} companies report output`);
   fill("output-unit", `${rows[0].unit}, newest year`);
@@ -237,6 +290,18 @@ function start() {
     box.addEventListener("click", light); // for phones, which have no mouse
     box.addEventListener("mouseleave", () => highlight());
   }
+  const circles = document.getElementById("bubbles");
+  const describe = (event) => fill("bubbles-note", event.target.closest("[data-note]")?.dataset.note || BUBBLES_NOTE); // the circle under the mouse, if there is one
+  circles.addEventListener("mouseover", describe);
+  circles.addEventListener("mouseleave", () => fill("bubbles-note", BUBBLES_NOTE));
+  circles.addEventListener("click", (event) => { // picks that metal, the same as the dropdown
+    describe(event); // for phones, which have no mouse
+    const metal = event.target.closest("[data-metal]")?.dataset.metal;
+    if (!metal) return;
+    commodity.value = metal;
+    showCommodity(metal);
+  });
+  showBubbles(); // before showCommodity, which outlines the picked one
   showCompany(company.value); // .value, because a browser can remember the last pick after a refresh
   showCommodity(commodity.value);
   showRanking();

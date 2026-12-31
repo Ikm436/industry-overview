@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 
 const page = vm.createContext({});
-for (const file of ["data.js", "app.js"]) vm.runInContext(fs.readFileSync(`${__dirname}/${file}`, "utf8"), page);
+for (const file of ["data.js", "d3-hierarchy.min.js", "app.js"]) vm.runInContext(fs.readFileSync(`${__dirname}/${file}`, "utf8"), page);
 const run = (code) => JSON.parse(vm.runInContext(`JSON.stringify(${code})`, page));
 
 assert.equal(run('summary("BHP")'), "Revenue rose 15% in FY26, and EBITDA margin rose from 51% to 56%");
@@ -31,8 +31,9 @@ assert.equal(run('place({ region: "", country: "Zambia" })'), "Zambia");
 
 // Every company and commodity works, and every piece of a bar has a colour
 for (const ticker of run("Object.keys(COMPANIES)")) {
-  run(`customerSplit("${ticker}")`); // fails if a main market has no location row
-  for (const field of ["customers", "revenue_model", "headquarters", "leadership"]) assert.ok(run(`ABOUT.${ticker}.${field}`), `${ticker} ${field}`);
+  const customers = run(`customerSplit("${ticker}")`); // fails if a main market has no location row
+  if (customers.length > 0) assert.ok(Math.abs(customers.reduce((total, part) => total + part.share, 0) - 100) < 0.2, `${ticker}: customer shares don't add up to 100`);
+  for (const field of ["customers", "revenue_model", "headquarters", "leadership"]) assert.ok(run(`ABOUT["${ticker}"].${field}`), `${ticker} ${field}`);
   const { pins } = run(`mineMap("${ticker}")`);
   assert.ok(pins.length > 0, ticker);
   for (const [i, pin] of pins.entries()) {
@@ -45,6 +46,25 @@ for (const ticker of run("Object.keys(COMPANIES)")) {
 }
 for (const commodity of run("COMMODITIES")) assert.ok(run(`output("${commodity}")`).length > 0, commodity);
 assert.deepEqual(run("[...new Set(DATA.map((row) => row.ticker))].sort()"), run("Object.keys(COMPANIES).sort()"));
+
+// The circles. Round numbers first, so the sums can be checked by hand, then the real markets
+const trial = '[{ commodity: "gold", output: 100000, value: 400 }, { commodity: "iron ore", output: 2600, value: 225 }]';
+const [gold, iron] = run(`bubbles(${trial})`);
+assert.deepEqual([gold.r, iron.r], [170, 127.5]); // the square roots are 20 and 15, times 8.5
+const newmont = gold.miners.find((miner) => miner.ticker === "NEM");
+assert.equal(newmont.share.toFixed(3), "5.889"); // 5,889 of 100,000
+assert.equal((newmont.r ** 2 / gold.r ** 2).toFixed(5), "0.05889"); // it fills the same share of the big circle
+assert.ok(gold.miners.every((miner) => miner.value !== null));
+const apart = (circles) => circles.every((a, i) => circles.slice(i + 1).every((b) => Math.hypot(a.x - b.x, a.y - b.y) > a.r + b.r - 0.01));
+for (const markets of [trial, "MARKETS"]) {
+  const metals = run(`bubbles(${markets})`);
+  assert.ok(apart(metals), "big circles overlap");
+  for (const metal of metals) {
+    assert.ok(apart(metal.miners), `${metal.commodity}: miners overlap`);
+    for (const miner of metal.miners) assert.ok(Math.hypot(miner.x, miner.y) + miner.r <= metal.r, `${metal.commodity}: ${miner.ticker} is outside its circle`);
+  }
+}
+assert.equal(run('output("silver")').find((row) => row.ticker === "AIS").year, 2026); // its years are out of order in the research
 
 // Every name app.js fills in is on the page
 const html = fs.readFileSync(`${__dirname}/index.html`, "utf8");

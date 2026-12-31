@@ -82,6 +82,20 @@ i { flex: none; display: inline-block; width: 12px; height: 12px; border-radius:
 .margins { font-size: 20px; font-weight: 600; }
 
 /* Industry page */
+#industry-page h1 { max-width: calc(100% - 230px); margin: 0 0 24px; font-size: 32px; font-weight: 600; line-height: 1.3; }
+#industry-page .grid { grid-template-columns: 7fr 5fr; }
+#industry-page section:nth-child(3) { grid-column: 1 / -1; padding-right: 0; border-right: 0; }
+h2.picker { display: block; max-width: 100%; font-size: 24px; }
+#bubbles { display: block; width: 100%; }
+#bubbles-note { min-height: 48px; margin: 16px 0 8px; } /* room for two lines, so the page doesn't jump */
+.metal { cursor: pointer; }
+.metal > circle { fill: #2a2a2d; stroke: var(--page); stroke-width: 4px; }
+.metal:hover > circle, .metal.on > circle { fill: #39383e; }
+.miner circle { fill: var(--metal); stroke: #2a2a2d; stroke-width: 1.5px; }
+.miner:hover circle { stroke: var(--text); }
+.metal text { fill: var(--text); font-size: 16px; font-weight: 600; text-anchor: middle; pointer-events: none; }
+.metal .money { fill: #b4b2ba; font-size: 14px; font-weight: 400; }
+.miner text { fill: var(--number); font-size: 13px; dominant-baseline: central; }
 .output li { display: grid; grid-template-columns: 1fr auto; padding: 5px 0; font-variant-numeric: tabular-nums; }
 .output div { grid-column: 1 / -1; height: 8px; min-width: 2px; margin-top: 4px; border-radius: 0 4px 4px 0; }
 
@@ -90,6 +104,13 @@ i { flex: none; display: inline-block; width: 12px; height: 12px; border-radius:
   body { padding: 20px 16px; }
   .switch { position: static; width: fit-content; margin-bottom: 16px; }
   .picker { max-width: 100%; }
-  .grid { grid-template-columns: minmax(0, 1fr); }
+  .grid, #industry-page .grid { grid-template-columns: minmax(0, 1fr); }
+  #industry-page h1 { max-width: 100%; }
   section, section:nth-child(odd) { padding: 24px 0; border-right: 0; }
+}
+
+/* Phones: the circles shrink, so only the metals' names stay, but bigger */
+@media (max-width: 560px) {
+  .metal .name { font-size: 24px; translate: 0 12px; }
+  .metal .money, .miner text { display: none; }
 }

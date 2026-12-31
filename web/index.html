@@ -65,12 +65,19 @@
 
   <main id="industry-page" hidden>
     <header>
-      <h1 class="picker"><span id="commodity-name"></span><select id="commodity" aria-label="Commodity"></select></h1>
-      <p class="muted" id="commodity-headline"></p>
+      <h1 id="bubbles-title">Metal markets</h1>
     </header>
     <div class="grid">
       <section>
-        <h2>Output by company <small id="output-unit"></small></h2>
+        <h2>World markets <small id="bubbles-month"></small></h2>
+        <svg id="bubbles" role="img"></svg>
+        <p class="muted" id="bubbles-note"></p>
+        <small>BHP counts all of the Escondida copper mine, and Rio Tinto counts its 30% too, so that part of copper shows twice.</small>
+      </section>
+      <section>
+        <h2 class="picker"><span id="commodity-name"></span><select id="commodity" aria-label="Commodity"></select></h2>
+        <p class="muted" id="commodity-headline"></p>
+        <h3>Output by company, <span id="output-unit"></span></h3>
         <ul class="output" id="output"></ul>
       </section>
       <section>
@@ -85,6 +92,7 @@
 
   <script src="data.js"></script>
   <script src="world.js"></script>
+  <script src="d3-hierarchy.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

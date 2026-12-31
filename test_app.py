@@ -31,7 +31,7 @@ def test_table_of_margins():
 def test_newest_year_only():
     _, industry = open_page().tabs
     table = industry.dataframe[0].value
-    assert len(table) == 18 and table["ticker"].is_unique
+    assert len(table) == 25 and table["ticker"].is_unique
     assert table.set_index("ticker")["fiscal_year"]["BHP"] == 2026
 
 

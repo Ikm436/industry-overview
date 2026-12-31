@@ -1,6 +1,6 @@
 # industry-overview
 
-A dashboard that gives insights into the mining industry: how the sector works, who the key players and leaders are, and what moves them. The data covers 18 listed miners over five financial years.
+A dashboard that gives insights into the mining industry: how the sector works, who the key players and leaders are, and what moves them. The data covers 25 listed miners over five financial years.
 
 This repository is the front end: the pages, dropdowns and charts, built in Python with Streamlit. The figures and ratios come from my [mining-research](https://github.com/Ikm436/mining-research) repository, where every number links to a company filing.
 
@@ -23,7 +23,7 @@ Run the tests with `.venv/bin/python -m pytest`.
 
 ## Web version
 
-`web/` has the same two pages in plain HTML, CSS and JavaScript, plus a business description, revenue by customer location and a map of each company's main mines. Open `web/index.html` in a browser; there is nothing to install or run.
+`web/` has the same two pages in plain HTML, CSS and JavaScript, plus a business description, revenue by customer location, a map of each company's main mines, and circles comparing the size of each metal's world market. Open `web/index.html` in a browser; there is nothing to install or run.
 
 | File | What it does |
 |---|---|
@@ -31,6 +31,7 @@ Run the tests with `.venv/bin/python -m pytest`.
 | style.css | The look |
 | app.js | Works out the numbers and fills in the page |
 | data.js | The figures, made by `build_data.py` |
+| d3-hierarchy.min.js | Fits circles together without overlapping, from [D3](https://d3js.org) (ISC licence) |
 | world.js | Country outlines for the mine map, simplified from [Natural Earth](https://www.naturalearthdata.com/) (public domain) |
 
 Test its calculations with `node web/test.js`.

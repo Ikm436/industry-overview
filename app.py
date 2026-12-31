@@ -6,20 +6,27 @@ from mining_data import get, load
 
 # The research data has tickers only, so names and peer groups are set here
 COMPANIES = {
+    "29M": ("29Metals", "Copper"),
     "ABX": ("Barrick Mining", "Gold"),
     "AEM": ("Agnico Eagle Mines", "Gold"),
+    "AIS": ("Aeris Resources", "Copper"),
     "ANTO": ("Antofagasta", "Copper"),
     "BHP": ("BHP", "Diversified"),
     "CIA": ("Champion Iron", "Iron ore"),
     "EVN": ("Evolution Mining", "Gold"),
     "FCX": ("Freeport-McMoRan", "Copper"),
+    "FM": ("First Quantum Minerals", "Copper"),
     "FMG": ("Fortescue", "Iron ore"),
+    "GMD": ("Genesis Minerals", "Gold"),
     "KIO": ("Kumba Iron Ore", "Iron ore"),
     "LUN": ("Lundin Mining", "Copper"),
     "MIN": ("Mineral Resources", "Iron ore"),
+    "MMI": ("Metro Mining", "Bauxite"),
     "NEM": ("Newmont", "Gold"),
+    "NIC": ("Nickel Industries", "Nickel"),
     "NST": ("Northern Star Resources", "Gold"),
     "RIO": ("Rio Tinto", "Diversified"),
+    "RMS": ("Ramelius Resources", "Gold"),
     "S32": ("South32", "Diversified"),
     "SCCO": ("Southern Copper", "Copper"),
     "SFR": ("Sandfire Resources", "Copper"),
@@ -35,7 +42,7 @@ COMMODITIES = [
 # One colour per commodity, so copper is always copper-coloured
 COLOURS = {
     "copper": "#c78f58", "iron ore": "#a5523f", "steelmaking coal": "#4a7ba6", "energy coal": "#cbd5e0", "gold": "#ecd566",
-    "silver": "#cbd5e0", "zinc": "#3a948b", "nickel": "#6fa3c9", "molybdenum": "#8379c4", "not broken out": "#3d3c42",
+    "silver": "#cbd5e0", "zinc": "#b072a4", "nickel": "#4da382", "molybdenum": "#8379c4", "not broken out": "#3d3c42",
     "aluminium": "#6fa3c9", "bauxite": "#e6d9c0", "alumina": "#5a5fb0", "lithium": "#8379c4",
 }
 
