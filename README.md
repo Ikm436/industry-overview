@@ -23,7 +23,7 @@ Run the tests with `.venv/bin/python -m pytest`.
 
 ## Web version
 
-`web/` has the same two pages in plain HTML, CSS and JavaScript. Its Industry page starts with how many miners would be in trouble if prices fell, with a slider to change the fall, and the miners that need a closer look. It follows your computer's light or dark setting. The two pages also have a business description, revenue by customer location, a map of each company's main mines, circles comparing the size of each metal's world market, ten years of each metal's price compared with its normal level, how often each metal's price has slumped during a 3 or 5 year loan, five years of each company's debt, how close six of them are to their lenders' limits, how far prices could fall before they only cover each miner's costs, and when each company's debt falls due. Open `web/index.html` in a browser; there is nothing to install or run.
+`web/` has the same two pages in plain HTML, CSS and JavaScript. Its Industry page starts with how many miners would be in trouble if prices fell, with a slider to change the fall, and the miners that need a closer look. It follows your computer's light or dark setting. The two pages also have a business description, revenue by customer location, a map of each company's main mines, circles comparing the size of each metal's world market, ten years of each metal's price compared with its normal level, how often each metal's price has slumped during a 3 or 5 year loan, five years of each company's debt, how close six of them are to their lenders' limits, how far prices could fall before they only cover each miner's costs, 10,000 simulated price futures for an example client, and when each company's debt falls due. Open `web/index.html` in a browser; there is nothing to install or run.
 
 | File | What it does |
 |---|---|
@@ -55,10 +55,21 @@ Any red, or two ambers, means a closer look. One amber means watch. A test is gr
 ### What a price fall does
 
 - New EBITDA = EBITDA - price fall x revenue, from each miner's newest year.
-- A miner is in trouble if it has net debt, and its new EBITDA is zero or less or its debt is over 3x the new EBITDA. It gets a red ring on every chart.
+- A miner is in trouble if it has net debt, and its new EBITDA is zero or less or its debt is over 3x the new EBITDA. It gets a red ring on every chart, and its ticker always shows on the circles. A miner with no circle is named underneath.
 - The price fall that takes a miner to 3x = (EBITDA - net debt / 3) / revenue. Miners with net cash are left out.
 
 This is my estimate. Sales volumes and costs stay the same and every product falls together. The fall is from each miner's last reported year, not today's price. Hedges aren't counted.
+
+### How the futures work
+
+An example client, set by two sliders, is tested against 10,000 simulated five-year price paths for each metal. It is not a real company, and this is not a forecast.
+
+1. Take each month's price change since 1990 (December 2008 for iron ore), as a log change, and subtract the metal's average, so there is no trend.
+2. Each future joins five random blocks of 12 months in a row, starting from the newest price.
+3. Each month, average the last 12 months. The first averages still include real past months.
+4. The client starts from the average of the newest 12 real months. It goes over 3x when the average falls by more than margin x (1 - debt / 3). At a 50% margin and debt of 1.5x EBITDA, that is 25%.
+
+Costs and sales stay the same, and hedges aren't counted. The random numbers start from a fixed seed (`SEED` in `app.js`), so the results only change when the prices do. The chart draws 200 futures, but the hill and the percentage count all 10,000.
 
 ### How the debt charts work
 
@@ -71,7 +82,7 @@ The room is my estimate. Lenders use their own definitions, so their ratios can 
 
 Room is 1 - cost / price: how far the price could fall before it only covers the cost. A cost and a price are paired only when the company, metal, year and unit all match, so Australian, Canadian and US dollars are never mixed.
 
-Companies measure costs in different ways, so only compare rows with the same cost type. Hollow dots are costs that leave something out, so the real room is smaller. A mine is marked as sold when the notes give a sale date after that year-end. The heading only looks at each company's main metal, and names the one whose room fell most.
+Companies measure costs in different ways, so only compare rows with the same cost type. Hollow dots are costs that leave something out, so the real room is smaller. A mine counts as sold when the notes give a sale date after that year-end, and is listed under the chart instead of in it. The heading only looks at each company's main metal, and names the one whose room fell most. That miner is the first row, and the rest run from the least room. The heading on whether room grew or shrank only counts miners with a figure for 2025 or later.
 
 ### How debt falling due is worked out
 

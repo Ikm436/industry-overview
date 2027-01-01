@@ -312,10 +312,27 @@ function mainRoom(ticker) {
   return newest?.year >= RECENT ? { ticker, first, newest, fell: first.room - newest.room } : undefined;
 }
 
-// "Champion Iron's room fell from 69% to 33%": the main metal whose room fell most
-function costTitle() {
-  const most = Object.keys(COMPANIES).map(mainRoom).filter(Boolean).sort((a, b) => b.fell - a.fell)[0];
-  return `${COMPANIES[most.ticker]}'s room fell from ${most.first.room.toFixed(0)}% to ${most.newest.room.toFixed(0)}%`;
+// The main metal whose room fell most. Not a mine that was sold
+const mostFallen = () => Object.keys(COMPANIES).map(mainRoom).filter((row) => row && !row.newest.sold).sort((a, b) => b.fell - a.fell)[0];
+
+// The rows of the cost chart, least room first, except that the miner in the heading goes on top. Sold mines are kept apart
+function costRows(commodity) {
+  const wanted = newestPairs().filter((pair) => commodity === "all" || pair.commodity === commodity);
+  const recent = wanted.filter((pair) => pair.year >= RECENT);
+  const top = mostFallen().newest.name;
+  const isTop = (pair) => commodity === "all" && pair.name === top;
+  const pairs = recent.filter((pair) => !pair.sold).sort((a, b) => isTop(b) - isTop(a)); // everything else stays in order
+  return { pairs, sold: recent.filter((pair) => pair.sold), older: wanted.filter((pair) => pair.year < RECENT) };
+}
+
+// "Champion Iron's room fell from 69% to 33%", or the miner with the least room for one metal
+function costTitle(commodity) {
+  if (commodity !== "all") {
+    const [least] = costRows(commodity).pairs;
+    return least ? `${COMPANIES[least.ticker]} has the least ${commodity} room, at ${least.room.toFixed(0)}%` : `No room to compare for ${commodity}`;
+  }
+  const { ticker, first, newest } = mostFallen();
+  return `${COMPANIES[ticker]}'s room fell from ${first.room.toFixed(0)}% to ${newest.room.toFixed(0)}%`;
 }
 
 // One line per miner, for every metal where at least one miner has two years
@@ -384,6 +401,52 @@ function troubleTitle(fall) {
   return `If prices ${fall === 0 ? "don't fall" : `fall ${fall}%`}, ${count} of ${Object.keys(COMPANIES).length} miners ${count === 1 ? "is" : "are"} in trouble`;
 }
 
+// "Iron ore: 2 of its miners are in trouble": the metal with the most, all of them if they tie, or only the picked one
+function metalTitle(fall, commodity) {
+  const metals = MARKETS.filter((market) => commodity === "all" || market.commodity === commodity)
+    .map((market) => ({ name: market.commodity, count: output(market.commodity).filter((row) => afterFall(row.ticker, fall).trouble).length }));
+  const most = Math.max(...metals.map((metal) => metal.count));
+  if (most === 0) return commodity === "all" ? "No metal has a miner in trouble" : `${capitalise(commodity)}: none of its miners are in trouble`;
+  const names = metals.filter((metal) => metal.count === most).map((metal) => metal.name);
+  const last = names.pop(); // "gold, copper and nickel"
+  const are = most === 1 ? "is" : "are";
+  return names.length === 0 ? `${capitalise(last)}: ${most} of its miners ${are} in trouble` : `${capitalise(names.join(", "))} and ${last}: ${most} of the miners in each ${are} in trouble`;
+}
+
+// "Also in trouble: Metro Mining (bauxite, no world figures yet)": the ones with no circle
+function withoutCircle(fall) {
+  const drawn = new Set(MARKETS.flatMap((market) => output(market.commodity)).map((row) => row.ticker));
+  const names = inTrouble(fall).filter((ticker) => !drawn.has(ticker)).map((ticker) => `${COMPANIES[ticker]} (${mainMetal(ticker)}, no world figures yet)`);
+  return names.length ? `Also in trouble: ${names.join(", ")}` : "";
+}
+
+// Finds a place for each ticker that doesn't fit in its circle: the nearest one that covers no circle, name or other ticker.
+// circles, names and view are all in the drawing's own units, and size is the height of the letters
+function tickerSpots(circles, names, size, view) {
+  const taken = [...names]; // boxes, each with its middle and half its width and height
+  const clear = (circle, x, y, space = 0) => Math.hypot(circle.x - x, circle.y - y) > circle.r + space;
+  const between = (number, low, high) => Math.min(high, Math.max(low, number));
+  return circles.filter((circle) => circle.outside).map((circle) => {
+    const [w, h] = [circle.ticker.length * size * 0.36, size * 0.55];
+    const others = circles.filter((other) => other !== circle);
+    for (let gap = size * 0.5; gap < size * 20; gap += size * 0.25) {
+      for (let turn = 0; turn < 24; turn++) {
+        const [across, down] = [Math.cos((turn * Math.PI) / 12), Math.sin((turn * Math.PI) / 12)];
+        const at = (distance) => [circle.x + across * (circle.r + distance), circle.y + down * (circle.r + distance)]; // this far from the circle's edge
+        const [x, y] = at(gap + Math.min(w / Math.abs(across), h / Math.abs(down))); // the middle of the word, so the line stops at its edge
+        const inView = x - w > view.x && x + w < view.x + view.width && y - h > view.y && y + h < view.y + view.height;
+        const free = inView && taken.every((box) => Math.abs(box.x - x) > box.w + w || Math.abs(box.y - y) > box.h + h)
+          && circles.every((other) => clear(other, between(other.x, x - w, x + w), between(other.y, y - h, y + h), size * 0.15))
+          && others.every((other) => [0, 0.25, 0.5, 0.75, 1].every((part) => clear(other, ...at(gap * part)))); // the line covers nobody either
+        if (!free) continue;
+        taken.push({ x, y, w, h });
+        return { ticker: circle.ticker, x, y, w, h, from: at(0), to: at(gap) };
+      }
+    }
+    return { ticker: circle.ticker, x: circle.x, y: circle.y, w, h, from: [0, 0], to: [0, 0] }; // no space anywhere, so on top of its circle
+  });
+}
+
 // The price fall, in %, that takes a miner's debt to the line. Below 0 if it's already over, and null if it has net cash
 function fallToLine(ticker) {
   const { revenue, ebitda, netDebt } = newestFigures(ticker);
@@ -399,20 +462,89 @@ function fallTitle() {
   return `${COMPANIES[next.ticker]} reaches ${GUIDE}x if prices fall ${next.fall.toFixed(1)}%`;
 }
 
-// "Room grew for all 7 gold miners and shrank for all 4 iron ore miners", or a count for one metal
+// "Room grew for all 7 gold miners and shrank for all 3 iron ore miners", or a count for one metal. Leaves out miners whose figures stopped early
 function trendTitle(commodity) {
   const metals = costTrends().map((metal) => {
-    const lines = metal.lines.filter((line) => line.length > 1);
+    const lines = metal.lines.filter((line) => line.length > 1 && line[line.length - 1].year >= RECENT);
     return { commodity: metal.commodity, all: lines.length, grew: lines.filter((line) => line[line.length - 1].room > line[0].room).length };
   }).sort((a, b) => b.all - a.all);
   if (commodity !== "all") {
     const metal = metals.find((row) => row.commodity === commodity);
-    return metal ? `Room grew for ${metal.grew} of ${metal.all} ${commodity} ${metal.all === 1 ? "miner" : "miners"}` : `No room to compare for ${commodity}`;
+    return metal?.all ? `Room grew for ${metal.grew} of ${metal.all} ${commodity} ${metal.all === 1 ? "miner" : "miners"}` : `No room to compare for ${commodity}`;
   }
-  const grew = metals.find((metal) => metal.grew === metal.all);
-  const shrank = metals.find((metal) => metal.grew === 0);
+  const grew = metals.find((metal) => metal.all > 0 && metal.grew === metal.all);
+  const shrank = metals.find((metal) => metal.all > 0 && metal.grew === 0);
   const parts = [grew && `grew for all ${grew.all} ${grew.commodity} miners`, shrank && `shrank for all ${shrank.all} ${shrank.commodity} miners`].filter(Boolean);
   return parts.length ? `Room ${parts.join(" and ")}` : "Room went both ways in every metal";
+}
+
+const FUTURES = 10000;
+const DRAWN = 200; // how many of them the big chart draws
+const SEED = 2027; // the same seed gives the same futures every time
+
+// Random numbers from 0 to 1 that always come in the same order (a well-known short recipe called mulberry32)
+function randomFrom(seed) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let mix = Math.imul(seed ^ (seed >>> 15), seed | 1);
+    mix ^= mix + Math.imul(mix ^ (mix >>> 7), mix | 61);
+    return ((mix ^ (mix >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// 10,000 made-up five years for one metal. Each is five random blocks of 12 real months in a row, with the metal's average change taken out.
+// Gives the lowest 12-month average in each, compared with the newest 12 real months, and the full line for the ones to draw
+function runFutures(prices) {
+  const real = prices.map((row) => row.price);
+  const changes = real.slice(1).map((price, i) => Math.log(price / real[i]));
+  const average = changes.reduce((a, b) => a + b) / changes.length;
+  const moves = changes.map((change) => Math.exp(change - average)); // what to multiply the price by each month
+  const past = real.slice(-12);
+  const start = past.reduce((a, b) => a + b); // the newest 12 months added up
+  const random = randomFrom(SEED);
+  const lowest = [];
+  const lines = [];
+  for (let n = 0; n < FUTURES; n++) {
+    const months = [...past]; // the first averages still include real months
+    const line = [1];
+    let total = start;
+    for (let year = 0; year < 5; year++) {
+      const block = Math.floor(random() * (moves.length - 11)); // the month this block starts in
+      for (let month = 0; month < 12; month++) {
+        months.push(months[months.length - 1] * moves[block + month]);
+        total += months[months.length - 1] - months[months.length - 13]; // adds the new month and drops the oldest
+        line.push(total / start);
+      }
+    }
+    lowest.push(Math.min(...line.slice(1)));
+    if (n < DRAWN) lines.push(line);
+  }
+  return { lowest, lines, start: start / 12 };
+}
+
+// The client's debt passes the line when the average price is below this part of where it started: 0.75 is a 25% fall
+const clientLine = (margin, debt) => 1 - (margin / 100) * (1 - debt / GUIDE);
+const overLine = (future, line) => (future.lowest.filter((low) => low < line).length / FUTURES) * 100;
+const futureTitle = (commodity, share) => `10,000 futures: ${commodity} goes over ${GUIDE}x in ${share.toFixed(0)}%`;
+
+// "Silver starts 32% below its 12-month average": why a metal goes over so often. Nothing if it starts less than 10% below
+function startNote(commodity, prices) {
+  const newest = prices.slice(-12).map((row) => row.price);
+  const below = (1 - newest[11] / (newest.reduce((a, b) => a + b) / 12)) * 100;
+  return below >= 10 ? `${capitalise(commodity)} starts ${below.toFixed(0)}% below its 12-month average` : "";
+}
+
+// The futures chart runs from 80% lower to 95% higher. 0 is the top and 100 the bottom
+const [FUTURE_TOP, FUTURE_BOTTOM] = [Math.log(1.95), Math.log(0.2)];
+const futureHeight = (times) => ((FUTURE_TOP - Math.log(times)) / (FUTURE_TOP - FUTURE_BOTTOM)) * 100;
+
+// How many futures had their lowest point at each height, smoothed a little. 100 steps from the top to the bottom, and the most is 1
+function hill(lowest) {
+  let steps = Array(101).fill(0);
+  for (const low of lowest) steps[Math.min(100, Math.round(futureHeight(low)))] += 1;
+  for (let round = 0; round < 4; round++) steps = steps.map((count, i) => ((steps[i - 1] ?? 0) + 2 * count + (steps[i + 1] ?? 0)) / 4);
+  const most = Math.max(...steps);
+  return steps.map((count) => count / most);
 }
 
 // The four tests. Each gives red, amber, clear, or grey when there is nothing to compare
@@ -561,7 +693,7 @@ function addTips(id, describe) {
 
 const ZOOMED = 300; // a picked metal is drawn as if its radius was 300, whatever its real size
 const marketSize = (metal) => `US$${metal.value.toFixed(0)}bn`;
-const marketSum = (metal) => `${capitalise(metal.commodity)}: ${metal.output.toLocaleString("en")} ${metal.output_unit} a year × ${metal.price.toLocaleString("en")} ${metal.price_unit} = ${marketSize(metal)}`;
+const marketSum = (metal) => `${capitalise(metal.commodity)}'s world market: ${marketSize(metal)} a year<small>${metal.output.toLocaleString("en")} ${metal.output_unit} a year × ${metal.price.toLocaleString("en")} ${metal.price_unit}</small>`;
 const worldShare = (miner) => (miner.share < 0.1 ? "under 0.1%" : `${miner.share.toFixed(1)}%`);
 
 // Draws every circle once. After that, picking a metal only moves the view
@@ -576,9 +708,10 @@ function drawBubbles() {
     }).join("");
     return `<g class="metal ${metal.r > 100 ? "large" : ""}" data-metal="${metal.commodity}" data-note="${marketSum(metal)}" transform="translate(${metal.x} ${metal.y})" style="--metal: ${tint(metal.commodity)}; --number: ${numberColour(metal.commodity)}; --room: ${metal.room}px">
       <circle r="${metal.r}"/><text class="name" y="${-metal.r}">${capitalise(metal.commodity)}</text><text class="money" y="${-metal.r}">${marketSize(metal)}</text><g class="miners">${miners}</g></g>`;
-  }).join(""));
+  }).join("") + `<g class="tickers"></g>`);
 }
 
+let view = null; // where the camera is going, or has stopped
 let camera = null; // the part of the drawing you can see now
 let frame = 0;
 
@@ -598,24 +731,39 @@ function moveCamera(target) {
     svg.setAttribute("viewBox", `${camera.x} ${camera.y} ${camera.width} ${camera.height}`);
     svg.style.setProperty("--label", camera.label);
     svg.style.setProperty("--detail", camera.detail);
+    svg.classList.toggle("moving", done < 1); // hides the tickers beside the circles until it stops
     if (done < 1) frame = requestAnimationFrame(step);
   };
   cancelAnimationFrame(frame); // in case it is still moving to the last pick
   step(start);
 }
 
-// The view and heading for one metal, or for all of them
+// Names every miner in trouble on the circles: inside its circle if it fits, or beside it with a thin line
+function showTickers(commodity) {
+  const svg = document.getElementById("bubbles");
+  if (svg.clientWidth === 0) return; // the Industry page is hidden
+  const size = Math.max(13 * view.label, (13 * view.width) / svg.clientWidth); // at least 13 pixels tall on any screen
+  svg.style.setProperty("--ring-text", size / view.label);
+  const metals = bubbles(MARKETS).filter((metal) => commodity === "all" || metal.commodity === commodity);
+  const circles = metals.flatMap((metal) => metal.miners.map(({ ticker, x, y, r }) => {
+    const outside = afterFall(ticker, sliderFall()).trouble && r < size * 1.46;
+    svg.querySelector(`[data-metal="${metal.commodity}"] [data-ticker="${ticker}"]`).classList.toggle("outside", outside);
+    return { ticker, r, outside, x: metal.x + x, y: metal.y + y + Math.min(22 * view.label, metal.room) }; // the same move down as .miners in industry.css
+  }));
+  const names = metals.map((metal) => ({ x: metal.x, y: metal.y - metal.r + 24 * view.label, w: metal.commodity.length * 7 * view.label, h: 24 * view.label }));
+  svg.querySelector(".tickers").innerHTML = tickerSpots(circles, names, size, view)
+    .map((spot) => `<path d="M${spot.from}L${spot.to}"/><text x="${spot.x}" y="${spot.y}">${spot.ticker}</text>`).join("");
+}
+
+// The view for one metal, or for all of them
 function showBubbles(commodity) {
   const metals = bubbles(MARKETS);
   const picked = metals.find((metal) => metal.commodity === commodity); // nothing for "all"
   const seen = picked ? [picked] : metals;
   const [x, y] = [Math.min(...seen.map((metal) => metal.x - metal.r)), Math.min(...seen.map((metal) => metal.y - metal.r))];
   const [right, bottom] = [Math.max(...seen.map((metal) => metal.x + metal.r)), Math.max(...seen.map((metal) => metal.y + metal.r))];
-  moveCamera({ x, y, width: right - x, height: bottom - y, label: picked ? picked.r / ZOOMED : 1, detail: picked ? 1 : 0 });
-
-  let title = `${capitalise(metals[0].commodity)} is the biggest metal market, at ${marketSize(metals[0])} a year`;
-  if (picked) title = `${COMPANIES[picked.miners[0].ticker]} leads our ${commodity} miners, at ${worldShare(picked.miners[0])} of the world's`;
-  fill("bubbles-title", title);
+  view = { x, y, width: right - x, height: bottom - y, label: picked ? picked.r / ZOOMED : 1, detail: picked ? 1 : 0 };
+  moveCamera(view);
   fill("bubbles-month", monthName(MARKETS[0].price_month));
 
   const svg = document.getElementById("bubbles");
@@ -711,6 +859,8 @@ function debtNote(ticker, year, ratio) {
   return `${COMPANIES[ticker]}, ${fy(year)}: ${ratio.toFixed(2)}x, ${words}${warning ? `<small>${warning}</small>` : ""}`;
 }
 
+const PHONE = "(max-width: 820px)"; // one column, the same as in industry.css
+
 // Draws the five years of debt once. Going across is in %, and going down is in pixels
 function drawDebt() {
   const lines = debtLines().sort((a, b) => a.over - b.over); // the coloured ones last, so they are on top
@@ -718,7 +868,8 @@ function drawDebt() {
   const [first, last] = [Math.min(...rows.map((row) => row.year)), Math.max(...rows.map((row) => row.year))];
   const values = rows.filter((row) => row.value !== null).map((row) => row.value);
   const [top, bottom] = [Math.max(...values) + 0.3, Math.min(...values) - 0.3];
-  const tall = 430;
+  const tall = matchMedia(PHONE).matches ? 250 : 430;
+  document.getElementById("debt").style.height = `${tall + 30}px`; // and a row for the years
   const x = (year) => `${((year - first) / (last - first)) * 100}%`;
   const y = (ratio) => ((top - ratio) / (top - bottom)) * tall;
   const across = (name, ratio) => `<line class="${name}" x2="100%" y1="${y(ratio)}" y2="${y(ratio)}"/><text class="${name}-label" x="-10" y="${y(ratio) + 5}" text-anchor="end">${ratio}x</text>`;
@@ -795,14 +946,12 @@ function showMiners(commodity) {
   }
 }
 
-const SHORT = 8; // the long lists start with this many rows
-
-// Shows all of a long list, or only its first rows
+// Shows all of a long list, or only its first 8 rows, or 4 on a phone
 function shorten(button, short) {
   const list = document.getElementById(button.dataset.list);
-  const count = list.querySelectorAll("li").length;
+  const count = list.children.length;
   list.classList.toggle("short", short);
-  button.hidden = count <= SHORT;
+  button.hidden = count <= (matchMedia(PHONE).matches ? 4 : 8);
   button.textContent = short ? `Show all ${count}` : "Show fewer";
 }
 
@@ -814,17 +963,16 @@ function costNote(pair) {
 
 // One row per miner and metal, least room first. The price is always 100, so the dot is the cost as a % of the price
 function drawCosts(commodity) {
-  const wanted = newestPairs().filter((pair) => commodity === "all" || pair.commodity === commodity);
-  const pairs = wanted.filter((pair) => pair.year >= RECENT);
+  const { pairs, sold, older } = costRows(commodity);
   const widest = Math.max(100, ...pairs.map((pair) => 100 - pair.room));
   const place = (percent) => (Math.max(0, percent) / widest) * 100;
   fill("costs", pairs.map((pair) => {
     const cost = place(100 - pair.room);
-    return `<li tabindex="0" data-ticker="${pair.ticker}" data-pair="${PAIRS.indexOf(pair)}" style="--metal: ${tint(pair.commodity)}">${nameOf(pair.ticker, `${pair.commodity}, ${costWords(pair.cost_basis)}${pair.sold ? ", mine sold" : ""}`)}<b>${pair.room.toFixed(0)}%</b>
+    return `<li tabindex="0" data-ticker="${pair.ticker}" data-pair="${PAIRS.indexOf(pair)}" style="--metal: ${tint(pair.commodity)}">${nameOf(pair.ticker, `${pair.commodity}, ${costWords(pair.cost_basis)}`)}<b>${pair.room.toFixed(0)}%</b>
       <div class="bar"><i class="cost-room" style="left: ${Math.min(cost, place(100))}%; width: ${Math.abs(place(100) - cost)}%"></i><i class="cost-dot ${isFullCost(pair) ? "" : "hollow"}" style="left: ${cost}%"></i><i class="price-mark" style="left: ${place(100)}%"></i></div></li>`;
   }).join(""));
-  const older = wanted.filter((pair) => pair.year < RECENT);
-  fill("costs-title", costTitle());
+  fill("costs-title", costTitle(commodity));
+  fill("costs-sold", sold.length === 0 ? "" : `Mine since sold: ${sold.map((pair) => `${pairName(pair)} (${pair.room.toFixed(0)}% room)`).join(", ")}`);
   fill("costs-older", older.length === 0 ? "" : `No recent pair: ${older.map((pair) => `${pairName(pair)} (${fy(pair.year)}${pair.sold ? ", sold" : ""})`).join(", ")}.`);
   fill("costs-none", pairs.length ? "" : `No miner here publishes a recent cost and price for ${commodity}.`);
 }
@@ -917,23 +1065,27 @@ function dueRow(miner, labels, number, words, bar) {
 function drawCloser() {
   const rows = closerLook(BUILD_DATE);
   const signs = { red: "▲", amber: "◆", clear: "✓", grey: "–" };
-  const box = (name, level, number, words) => `<td class="${level}" data-test="${name}"><span class="sign" role="img" aria-label="${level}">${signs[level]}</span> <b>${number}</b><small>${words}</small></td>`;
+  const box = (level, number, words, name = "") => `<td class="${level}"><span class="sign" role="img" aria-label="${level}">${signs[level]}</span> <b>${number}</b><small class="${name}">${words}</small></td>`;
   fill("closer", rows.map(({ ticker, newest, highest, room, cover, fall, levels, words }) => {
     const miner = DEBT_DUE.find((row) => row.ticker === ticker);
     const since = refinancedSince(miner);
     const wasHigh = newest.value <= GUIDE && highest.value > GUIDE; // only amber because of an earlier year
     const fallWords = fall === null ? ["Net cash", ""] : fall < 0 ? [`Over ${GUIDE}x`, "before any fall"] : [`${fall.toFixed(1)}%`, ""];
     return `<tr data-ticker="${ticker}"><th scope="row"><button class="who">${COMPANIES[ticker]}</button><small>${words}${since ? ", refinanced since" : ""}</small>${since ? `<small class="update">${miner.refinancing.text}</small>` : ""}</th>`
-      + box("Debt", levels.debt, newest.value === null ? "No ratio" : `${newest.value.toFixed(2)}x`, wasHigh ? `was ${highest.value.toFixed(2)}x in ${fy(highest.year)}` : fy(newest.year))
-      + box("Room before the limit", levels.room, room ? `${room.room.toFixed(0)}%` : "", room ? limitWords(room.limit) : "no limit to compare")
-      + box("Cover for the next year", levels.cover, cover ? times(cover.cover) : "", !cover ? "nothing due" : cover.cashOnly ? "cash only" : "")
-      + box(`Price fall to reach ${GUIDE}x`, levels.fall, ...fallWords) + "</tr>";
+      + box(levels.debt, newest.value === null ? "No ratio" : `${newest.value.toFixed(2)}x`, wasHigh ? `was ${highest.value.toFixed(2)}x in ${fy(highest.year)}` : fy(newest.year), wasHigh ? "was" : "")
+      + box(levels.room, room ? `${room.room.toFixed(0)}%` : "", room ? limitWords(room.limit) : "no limit to compare")
+      + box(levels.cover, cover ? times(cover.cover) : "", !cover ? "nothing due" : cover.cashOnly ? "cash only" : "")
+      + box(levels.fall, ...fallWords) + "</tr>";
   }).join(""));
   const { debt, room, cover, fall } = CUT_OFFS;
-  const test = (name, red, amber) => `<th scope="col">${name}<small>${signs.red} ${red} ${signs.amber} ${amber}</small></th>`;
-  fill("closer-tests", `<th scope="col">Miner</th>${test("Debt", `over ${debt.red}x`, `over ${debt.amber}x, or over ${debt.red}x in any of five years`)}
-    ${test("Room before the limit", `under ${room.red}%`, `under ${room.amber}%`)}${test("Cover for the next year", `under ${cover.red}x`, `under ${cover.amber}x`)}
-    ${test(`Price fall to reach ${GUIDE}x`, `under ${fall.red}%, or over now`, `under ${fall.amber}%`)}`);
+  const tests = [
+    ["Debt", `over ${debt.red}x`, `over ${debt.amber}x, or over ${debt.red}x in any of five years`],
+    ["Room before the limit", `under ${room.red}%`, `under ${room.amber}%`],
+    ["Cover for the next year", `under ${cover.red}x`, `under ${cover.amber}x`],
+    [`Price fall to reach ${GUIDE}x`, `under ${fall.red}%, or over now`, `under ${fall.amber}%`],
+  ].map(([name, red, amber]) => [name, `${signs.red} ${red} ${signs.amber} ${amber}`]);
+  fill("closer-tests", `<th scope="col">Miner</th>${tests.map(([name, rule]) => `<th scope="col">${name}<small>${rule}</small></th>`).join("")}`);
+  fill("closer-rules", tests.map(([name, rule]) => `${name}: ${rule}`).join("<br>")); // a phone has no space for them above the grid
   fill("closer-title", closerTitle(rows));
   fill("closer-rest", Object.keys(COMPANIES).length - rows.length);
 }
@@ -964,6 +1116,82 @@ function drawDebtDue() {
   fill("due-none", `No debt: ${names(noDebt)}. Doesn't publish this split: ${names(unsplit)}.`);
 }
 
+const futures = {}; // each metal's 10,000, once they have run
+let future = "copper"; // the one in the big chart
+
+// Runs one metal at a time, with a pause after each so the page never freezes
+function startFutures() {
+  const waiting = [...HISTORY].sort((a, b) => (b.commodity === future) - (a.commodity === future)); // the one in the big chart first
+  const next = () => {
+    const metal = waiting.shift();
+    if (!metal) return;
+    const run = runFutures(metal.prices);
+    const line = (times, month) => `${month} ${futureHeight(times).toFixed(1)}`;
+    futures[metal.commodity] = { ...run, hill: hill(run.lowest), paths: run.lines.map((times) => `<path d="M${times.map(line).join("L")}"/>`).join(""),
+      lows: run.lines.map((times) => { const month = times.indexOf(Math.min(...times.slice(1)), 1); return `M${line(times[month], month)}h0`; }).join("") };
+    showFutures();
+    setTimeout(next);
+  };
+  setTimeout(next);
+}
+
+// "Copper: 4,479 of 10,000 futures go over 3x...", for the hover note and screen readers
+function futureNote(commodity, line) {
+  const { lowest } = futures[commodity];
+  const middle = [...lowest].sort((a, b) => a - b)[FUTURES / 2];
+  const count = lowest.filter((low) => low < line).length;
+  return `${capitalise(commodity)}: ${count.toLocaleString("en")} of 10,000 futures go over ${GUIDE}x, because the average price falls more than ${oneDecimal((1 - line) * 100)}%<small>In the middle future, the lowest point is ${((1 - middle) * 100).toFixed(0)}% below the last 12 months</small>`;
+}
+
+// Draws the big chart and the seven small hills again for the two sliders and the picked metal
+function showFutures() {
+  const [margin, debt] = ["margin", "client-debt"].map((id) => Number(document.getElementById(id).value));
+  fill("margin-now", `${margin}%`);
+  fill("client-debt-now", `${debt.toFixed(1)}x`);
+  const line = clientLine(margin, debt);
+  const cut = futureHeight(line);
+
+  for (const button of document.querySelectorAll("#future-metals button")) {
+    const metal = futures[button.value];
+    button.setAttribute("aria-pressed", button.value === future);
+    if (!metal) continue; // still running
+    const share = overLine(metal, line);
+    const shape = `M100 34${metal.hill.map((size, i) => `L${100 - i} ${34 - size * 32}`).join("")}L0 34Z`; // lowest prices on the left
+    button.dataset.note = futureNote(button.value, line);
+    button.innerHTML = `<span>${capitalise(button.value)}</span><svg viewBox="0 0 74 34" preserveAspectRatio="none" aria-hidden="true"><path d="${shape}"/><svg width="${100 - cut}" height="34"><path class="over" d="${shape}"/></svg></svg><b>${share.toFixed(0)}%</b>`;
+  }
+
+  const metal = futures[future];
+  if (!metal) return;
+  const share = overLine(metal, line);
+  const { price_unit } = MARKETS.find((market) => market.commodity === future);
+  const level = metal.start * line;
+  const guide = (times, words) => `<line class="${times === 1 ? "start" : "zero"}" x2="100%" y1="${futureHeight(times)}%" y2="${futureHeight(times)}%"/><text x="-8" y="${futureHeight(times)}%" dy="5" text-anchor="end">${words}</text>`;
+  const lines = `<svg width="66%" height="100%" viewBox="0 0 60 100" preserveAspectRatio="none"><g class="lines">${metal.paths}</g><path class="lows" d="${metal.lows}"/></svg>`;
+  const side = `<svg x="69%" width="31%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none"><path class="hill" d="M0 0${metal.hill.map((size, i) => `L${size * 100} ${i}`).join("")}L0 100Z"/></svg>`;
+  const chart = document.getElementById("future");
+  chart.style.setProperty("--metal", tint(future));
+  chart.dataset.note = futureNote(future, line);
+  chart.setAttribute("aria-label", chart.dataset.note.replace("<small>", ". ").replace("</small>", ""));
+  fill("future", `<defs><clipPath id="under-line"><rect y="${cut}%" width="100%" height="${100 - cut}%"/></clipPath>
+      <linearGradient id="fade" x2="0" y2="1"><stop stop-color="var(--page)"/><stop offset="1" stop-color="var(--page)" stop-opacity="0"/></linearGradient>
+      <filter id="solid" x="-3%" y="-10%" width="106%" height="120%"><feFlood flood-color="var(--page)"/><feComposite in="SourceGraphic"/></filter></defs>
+    <rect class="behind" y="${cut}%" width="100%" height="${100 - cut}%"/>
+    ${lines}<rect width="66%" height="30%" fill="url(#fade)"/>${side}
+    ${guide(1.5, "+50%")}${guide(1, "0%")}${guide(0.75, "−25%")}${guide(0.5, "−50%")}${guide(0.3, "−70%")}
+    <g class="over" clip-path="url(#under-line)">${lines}${side}</g>
+    <line class="start" x1="69%" x2="69%" y2="100%"/><line class="guide" x2="100%" y1="${cut}%" y2="${cut}%"/>
+    <text class="middle" x="13.2%" y="100%" dy="20">Year 1</text><text class="middle" x="39.6%" y="100%" dy="20">3</text><text x="66%" y="100%" dy="20" text-anchor="end">5</text>
+    <text x="100%" y="${futureHeight(1)}%" dy="-8" text-anchor="end">Last 12 months</text>
+    <text class="guide-label" x="64%" y="${cut}%" dy="${cut > 60 ? -11 : 22}" text-anchor="end" filter="url(#solid)">Over ${GUIDE}x below ${level.toLocaleString("en", { maximumSignificantDigits: 4 })} ${price_unit.replace(" per ", "/")}</text>
+    <text class="big" x="2%" y="96%">${share.toFixed(0)}%</text>`);
+  fill("future-title", futureTitle(future, share));
+
+  const ran = Object.entries(futures).map(([commodity, row]) => ({ commodity, share: overLine(row, line) })).sort((a, b) => b.share - a.share);
+  fill("future-metals-title", `${capitalise(ran[0].commodity)} goes over ${GUIDE}x most often`);
+  fill("future-metals-why", startNote(ran[0].commodity, HISTORY.find((row) => row.commodity === ran[0].commodity).prices));
+}
+
 // Who produces the picked metal, under More detail
 function showOutput(commodity) {
   document.getElementById("one-metal").hidden = commodity === "all"; // the circles already compare all of them
@@ -983,10 +1211,13 @@ function showCommodity(commodity) {
   drawCosts(commodity);
   drawTrends(commodity);
   showOutput(commodity);
-  shorten(document.querySelector("[data-list=costs]"), true);
+  if (commodity !== "all") future = commodity;
+  showFutures();
+  for (const list of ["costs", "trends"]) shorten(document.querySelector(`[data-list=${list}]`), true);
   showFall(); // the new rows need their rings
 }
 
+const pickedMetal = () => document.querySelector("#commodities [aria-pressed=true]").value; // or "all"
 const sliderFall = () => Number(document.getElementById("fall").value);
 
 // Updates the heading, and puts a red ring on every miner in trouble at the slider's price fall
@@ -994,12 +1225,14 @@ function showFall() {
   const fall = sliderFall();
   const page = document.getElementById("industry-page");
   page.style.setProperty("--fall", fall);
-  page.style.setProperty("--most", document.getElementById("fall").max);
   fill("fall-now", `${fall}%`);
   fill("falls-mark", `Slider, ${fall}%`);
   fill("trouble-title", troubleTitle(fall));
+  fill("bubbles-title", metalTitle(fall, pickedMetal()));
+  fill("bubbles-missing", withoutCircle(fall));
   const tickers = inTrouble(fall);
   for (const item of page.querySelectorAll("[data-ticker]")) item.classList.toggle("trouble", tickers.includes(item.dataset.ticker));
+  showTickers(pickedMetal());
 }
 
 function showRanking() {
@@ -1014,6 +1247,7 @@ function showPage(name) {
     document.getElementById(`${page}-page`).hidden = page !== name;
     document.getElementById(`show-${page}`).setAttribute("aria-pressed", page === name);
   }
+  if (name === "industry") showTickers(pickedMetal()); // they need to know how wide the page is
   hideTip();
 }
 
@@ -1031,10 +1265,10 @@ function openCompany(ticker) {
 function startTips() {
   const row = (event) => event?.target.closest("li"); // the row under the mouse, if there is one
   const ready = (event) => { // words that were written when the chart was drawn
-    const item = event?.target.closest("g[data-note], li[data-note]");
+    const item = event?.target.closest("[data-note]");
     return item && [item, item.dataset.note];
   };
-  for (const id of ["bubbles", "strips", "slumps"]) addTips(id, ready);
+  for (const id of ["bubbles", "strips", "slumps", "future", "future-metals"]) addTips(id, ready);
   addTips("falls", (event) => row(event) && [row(event), fallNote(row(event).dataset.ticker, sliderFall())]);
   addTips("room", (event) => {
     const item = row(event);
@@ -1088,6 +1322,19 @@ function start() {
     if (button) showSlumps(Number(button.value));
   });
   document.getElementById("fall").addEventListener("input", showFall);
+  for (const id of ["margin", "client-debt"]) document.getElementById(id).addEventListener("input", showFutures);
+  for (const slider of document.querySelectorAll("input[type=range]")) { // the dark part of each slider, up to its handle
+    const colour = () => slider.style.setProperty("--done", `${((slider.value - slider.min) / (slider.max - slider.min)) * 100}%`);
+    slider.addEventListener("input", colour);
+    colour();
+  }
+  fill("future-metals", MARKETS.map(({ commodity }) => `<button value="${commodity}" style="--metal: ${tint(commodity)}">${capitalise(commodity)}</button>`).join(""));
+  document.getElementById("future-metals").addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    future = button.value;
+    showFutures();
+  });
   document.getElementById("closer").addEventListener("click", (event) => openCompany(event.target.closest("tr").dataset.ticker));
   document.querySelector("[href='#more-detail']").addEventListener("click", () => { document.getElementById("more-detail").open = true; });
   showCompany(company.value); // .value, because a browser can remember the last pick after a refresh
@@ -1105,6 +1352,13 @@ function start() {
     shorten(button, true);
     button.addEventListener("click", () => shorten(button, !document.getElementById(button.dataset.list).classList.contains("short")));
   }
+  matchMedia(PHONE).addEventListener("change", () => { // a tablet turned on its side
+    drawDebt();
+    showCommodity(pickedMetal());
+    for (const button of document.querySelectorAll(".more")) shorten(button, true);
+  });
+  window.addEventListener("resize", () => showTickers(pickedMetal()));
+  startFutures();
   const links = document.querySelectorAll(".jump a");
   const seen = new IntersectionObserver((groups) => { // underlines the link of the group near the top of the screen
     for (const group of groups.filter((entry) => entry.isIntersecting)) {

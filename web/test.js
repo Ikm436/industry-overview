@@ -196,7 +196,13 @@ assert.deepEqual(run('PAIRS.filter((pair) => pair.name === "CIA iron ore")').map
 assert.ok(recent.every((pair, i) => i === 0 || pair.room >= recent[i - 1].room)); // least room first
 assert.deepEqual(newest.filter((pair) => pair.year < 2025).map((pair) => `${pair.name} ${pair.year}`).sort(), ["BHP energy coal 2023", "FMG iron ore 2023", "LUN nickel 2024", "MMI bauxite 2021", "S32 steelmaking coal 2024", "SFR copper 2023"]);
 assert.deepEqual(newest.filter((pair) => pair.sold).map((pair) => pair.name).sort(), ["LUN nickel", "S32 nickel", "S32 steelmaking coal"]); // not BHP's coal, which sold other mines
-assert.equal(run("costTitle()"), "Champion Iron's room fell from 69% to 33%");
+assert.equal(run('costTitle("all")'), "Champion Iron's room fell from 69% to 33%");
+assert.deepEqual(["gold", "aluminium"].map((metal) => run(`costTitle("${metal}")`)), ["Northern Star Resources has the least gold room, at 45%", "No room to compare for aluminium"]);
+const costRows = run('costRows("all")');
+assert.deepEqual(costRows.pairs.slice(0, 3).map((pair) => pair.name), ["CIA iron ore", "NEM zinc", "VALE nickel"]); // the miner in the heading, then least room first
+assert.ok(costRows.pairs.every((pair, i) => i < 2 || pair.room >= costRows.pairs[i - 1].room));
+assert.deepEqual(costRows.sold.map((pair) => pair.name), ["S32 nickel"]); // listed underneath
+assert.equal(costRows.pairs.length + costRows.sold.length + costRows.older.length, run("newestPairs()").length); // nothing lost
 assert.deepEqual(run('["NEM", "FMG", "NIC"].map((ticker) => mainRoom(ticker)?.newest.name ?? null)'), ["NEM gold", null, null]); // not Newmont's zinc. Fortescue's pairs are too old, and Nickel Industries has none
 
 const words = Object.fromEntries(run("[...new Set(PAIRS.map((pair) => pair.cost_basis))].map((basis) => [basis, costWords(basis)])"));
@@ -280,8 +286,61 @@ assert.ok(falls.every((row) => run(`newestFigures("${row.ticker}")`).netDebt > 0
 for (const { ticker, fall } of falls.filter((row) => row.fall > 0)) assert.ok(Math.abs(run(`afterFall("${ticker}", ${fall})`).ratio - 3) < 1e-6, ticker); // exactly at the line
 assert.ok(run("Object.keys(COMPANIES)").every((ticker) => { const { ebitda, netDebt, year } = run(`newestFigures("${ticker}")`); return Math.abs(netDebt / ebitda - run(`get("${ticker}", DEBT, ${year})`)) < 0.006; })); // the same ratio as the debt chart
 assert.equal(run("fallTitle()"), "Champion Iron reaches 3x if prices fall 13.5%");
-assert.equal(run('trendTitle("all")'), "Room grew for all 7 gold miners and shrank for all 4 iron ore miners");
-assert.deepEqual(["copper", "aluminium"].map((metal) => run(`trendTitle("${metal}")`)), ["Room grew for 5 of 9 copper miners", "No room to compare for aluminium"]);
+assert.equal(run('trendTitle("all")'), "Room grew for all 7 gold miners and shrank for all 3 iron ore miners");
+assert.deepEqual(["copper", "aluminium"].map((metal) => run(`trendTitle("${metal}")`)), ["Room grew for 5 of 8 copper miners", "No room to compare for aluminium"]);
+
+// The circles' heading, and the miners with no circle
+assert.deepEqual([0, 20, 30].map((fall) => run(`metalTitle(${fall}, "all")`)), [
+  "Nickel: 2 of its miners are in trouble", "Iron ore and nickel: 2 of the miners in each are in trouble", "Copper: 4 of its miners are in trouble"]);
+assert.deepEqual([["copper", 20], ["zinc", 20]].map(([metal, fall]) => run(`metalTitle(${fall}, "${metal}")`)), ["Copper: 1 of its miners is in trouble", "Zinc: none of its miners are in trouble"]);
+assert.deepEqual([10, 20].map((fall) => run(`withoutCircle(${fall})`)), ["", "Also in trouble: Metro Mining (bauxite, no world figures yet)"]);
+
+// Tickers beside the circles: none covers a circle, a metal's name or another ticker, at every slider step, and letters up to twice the normal size
+const overlap = (a, b) => Math.abs(a.x - b.x) < a.w + b.w - 0.01 && Math.abs(a.y - b.y) < a.h + b.h - 0.01;
+for (const fall of [0, 10, 20, 30, 40]) {
+  for (const size of [13, 20, 28]) {
+    const { circles, names, spots } = run(`(() => {
+      const metals = bubbles(MARKETS);
+      const circles = metals.flatMap((metal) => metal.miners.map(({ ticker, x, y, r }) => ({ ticker, r, x: metal.x + x, y: metal.y + y + Math.min(22, metal.room), outside: afterFall(ticker, ${fall}).trouble && r < ${size} * 1.46 })));
+      const names = metals.map((metal) => ({ x: metal.x, y: metal.y - metal.r + 24, w: metal.commodity.length * 7, h: 24 }));
+      const [x, y] = [Math.min(...metals.map((metal) => metal.x - metal.r)), Math.min(...metals.map((metal) => metal.y - metal.r))];
+      return { circles, names, spots: tickerSpots(circles, names, ${size}, { x, y, width: 739.7, height: 637.5 }) };
+    })()`);
+    const where = `at ${fall}%, size ${size}`;
+    assert.equal(spots.length, circles.filter((circle) => circle.outside).length, where);
+    for (const [i, spot] of spots.entries()) {
+      assert.ok([...names, ...spots.slice(i + 1)].every((box) => !overlap(spot, box)), `${spot.ticker} covers a word ${where}`);
+      assert.ok(circles.every((circle) => !overlap(spot, { x: circle.x, y: circle.y, w: circle.r * 0.7, h: circle.r * 0.7 })), `${spot.ticker} covers a circle ${where}`);
+    }
+  }
+}
+
+// Futures. Made-up prices first: if every month changes by the same %, taking out the average leaves a flat price
+const steady = run("runFutures(Array.from({ length: 40 }, (_, i) => ({ price: 100 * 1.01 ** i })))");
+const last = steady.lines[0][60]; // the newest price against the average of the last 12 months: 12 / (1 + 1/1.01 + ... + 1/1.01^11)
+const expectedLast = 12 / Array.from({ length: 12 }, (_, i) => 1.01 ** -i).reduce((a, b) => a + b);
+assert.ok(steady.lines.every((line) => Math.abs(line[60] - expectedLast) < 1e-9) && last > 1.05);
+assert.ok(Math.abs(steady.lines[0][1] - (1 + (expectedLast - expectedLast / 1.01 ** 11) / 12)) < 1e-9); // month 1 drops the oldest real month and adds a new one
+assert.equal(run("clientLine(50, 1.5)"), 0.75); // a 25% fall
+const startsAt = (price) => run(`startNote("gold", ${JSON.stringify([...Array(11).fill(100), price].map((price) => ({ price })))})`);
+assert.deepEqual([startsAt(50), startsAt(90), startsAt(120)], ["Gold starts 48% below its 12-month average", "", ""]); // 50 against an average of 95.8. 90 is only 9% below
+assert.equal(run('startNote("silver", HISTORY.find((metal) => metal.commodity === "silver").prices)'), "Silver starts 31% below its 12-month average");
+assert.equal(run("futureTitle('copper', 44.79)"), "10,000 futures: copper goes over 3x in 45%");
+
+// Then the real ones, within 2 points of numbers worked out separately
+vm.runInContext("const RUNS = Object.fromEntries(HISTORY.map((metal) => [metal.commodity, runFutures(metal.prices)]))", page);
+const expectedOver = { silver: 87, "iron ore": 58, nickel: 57, copper: 45, gold: 44, zinc: 40, aluminium: 39 };
+for (const [metal, share] of Object.entries(expectedOver)) {
+  const over = (margin, debt) => run(`overLine(RUNS["${metal}"], clientLine(${margin}, ${debt}))`);
+  assert.ok(Math.abs(over(50, 1.5) - share) <= 2, `${metal} ${over(50, 1.5)}`);
+  const debts = Array.from({ length: 21 }, (_, i) => over(50, 0.5 + i / 10)); // every step of both sliders
+  const margins = Array.from({ length: 13 }, (_, i) => over(20 + i * 5, 1.5));
+  assert.ok(debts.every((value, i) => i === 0 || value > debts[i - 1]), `${metal}: more debt must be worse`);
+  assert.ok(margins.every((value, i) => i === 0 || value < margins[i - 1]), `${metal}: a higher margin must be better`);
+}
+assert.deepEqual(run('runFutures(HISTORY[0].prices).lowest.slice(0, 50)'), run("RUNS[HISTORY[0].commodity].lowest.slice(0, 50)")); // the same every time
+assert.equal(run("RUNS.copper.lowest.length"), 10000);
+assert.ok(run("hill(RUNS.copper.lowest)").every((size) => size >= 0 && size <= 1));
 
 // Every metal drawn on the Industry page has a colour in industry.css
 const styles = fs.readFileSync(`${__dirname}/industry.css`, "utf8");

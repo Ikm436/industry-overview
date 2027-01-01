@@ -73,7 +73,7 @@
       <p id="trouble-rule"></p>
     </header>
     <nav class="jump" aria-label="Groups">
-      <a href="#today" aria-current="true">Today</a> <a href="#downside">Downside</a> <a href="#debt-group">Debt</a> <a href="#whats-due">What's due</a> <a href="#more-detail">More detail</a>
+      <a href="#today" aria-current="true">Today</a> <a href="#downside">Downside</a> <a href="#futures">Futures</a> <a href="#debt-group">Debt</a> <a href="#whats-due">What's due</a> <a href="#more-detail">More detail</a>
     </nav>
     <div class="chips" id="commodities" role="group" aria-label="Commodity"></div>
 
@@ -89,6 +89,7 @@
             <input id="fall" type="range" min="0" max="40" step="10" value="20" autocomplete="off">
           </div>
           <svg id="bubbles" role="img"></svg>
+          <p class="under" id="bubbles-missing"></p>
           <div class="foot">
             <details><summary>How this works</summary>
               <p>Small circles are our miners' share of world output, and the grey space is everyone else. Pick a metal to zoom in. Point at anything, tap it or press Tab to see its numbers.</p>
@@ -117,8 +118,10 @@
             <tbody id="closer"></tbody>
           </table>
           <div class="foot">
+            <button class="more" data-list="closer"></button>
             <details><summary>How this works</summary>
               <p>A closer look means any red, or two ambers. One amber is one to watch. Pick a miner to open its page. "Refinanced since" means there is newer refinancing news than its figures.</p>
+              <p id="closer-rules"></p>
               <p>The other <span id="closer-rest"></span> miners have no red or amber, but some of their tests are grey because a figure isn't published.</p>
             </details>
           </div>
@@ -134,6 +137,7 @@
           <div class="key3"><div class="tabs" id="slump-years" role="group" aria-label="Length of the loan"><button value="3">3 years</button><button value="5">5 years</button></div> <span><i class="hit-key"></i>25% lower year</span> <span><i class="line-key"></i>Worst since 1990</span></div>
           <ul id="slumps"></ul>
           <div class="foot">
+            <button class="more" data-list="slumps"></button>
             <details><summary>How this works</summary>
               <p>Each line is a loan that could have started in a past month, and follows the metal's real average price until the loan ends. Every fourth loan is drawn, but the percentages count them all. A deep slump is a year that averages at least 25% below the start, the dashed line.</p>
               <p>Loans that start close together overlap, so these are few real slumps, not a chance of one. Prices: World Bank, since January 1990, or December 2008 for iron ore.</p>
@@ -156,7 +160,8 @@
           <h3 id="costs-title"></h3>
           <p class="key3"><span><i class="cost-dot"></i>Full cost</span> <span><i class="cost-dot hollow"></i>Part of it</span> <span><i class="cost-room"></i>Room</span> <span><i class="now-mark"></i>Price, always 100</span></p>
           <ul class="rows" id="costs"></ul>
-          <p id="costs-none"></p>
+          <p class="under" id="costs-sold"></p>
+          <p class="under" id="costs-none"></p>
           <div class="foot">
             <button class="more" data-list="costs"></button>
             <details><summary>How this works</summary>
@@ -170,10 +175,46 @@
           <p class="key3"><span>Room between cost and price</span> <span>One line per miner</span></p>
           <ul id="trends"></ul>
           <div class="foot">
+            <button class="more" data-list="trends"></button>
             <details><summary>How this works</summary>
-              <p>Room can go below 0%, or above 100% when by-product sales more than cover the cost. Use the left and right arrow keys to move along a line.</p>
+              <p>Room can go below 0%, or above 100% when by-product sales more than cover the cost. The heading only counts miners with a figure for 2025 or later. Use the left and right arrow keys to move along a line.</p>
             </details>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="gp" id="futures">
+      <h2>Futures</h2>
+      <div class="gr">
+        <div class="client" style="--s: 12" role="group" aria-labelledby="client-name">
+          <p id="client-name">Example client</p>
+          <div class="ctl">
+            <label for="margin">EBITDA margin <b id="margin-now"></b></label>
+            <input id="margin" type="range" min="20" max="80" step="5" value="50" autocomplete="off">
+          </div>
+          <div class="ctl">
+            <label for="client-debt">Debt to EBITDA <b id="client-debt-now"></b></label>
+            <input id="client-debt" type="range" min="0.5" max="2.5" step="0.1" value="1.5" autocomplete="off">
+          </div>
+        </div>
+        <div style="--s: 8">
+          <h3 id="future-title">Running 10,000 futures</h3>
+          <p class="key3"><span>Simulated, no trend</span> <span>12-month average price</span> <span><i class="low-key"></i>Lowest point</span></p>
+          <svg id="future" role="img" tabindex="0"></svg>
+          <div class="foot">
+            <details><summary>How this works</summary>
+              <p>Not a forecast. Costs and sales stay the same, and hedges aren't counted. The client is an example, not a real company.</p>
+              <p>Each future is five years long, made from five random blocks of 12 real months in a row, with the metal's average price change taken out. The chart draws 200 of them, but the hill and the % count all 10,000. The hill shows how many futures had their lowest point at each level.</p>
+              <p>The client goes over 3x when the average price of the last 12 months falls by more than its margin × (1 - debt / 3).</p>
+            </details>
+          </div>
+        </div>
+        <div style="--s: 4">
+          <h3 id="future-metals-title">All seven metals</h3>
+          <p id="future-metals-why"></p>
+          <p class="key3"><span>Futures over 3x</span> <span>Pick one to see it</span></p>
+          <div id="future-metals" role="group" aria-label="Metal in the futures chart"></div>
         </div>
       </div>
     </div>
@@ -197,6 +238,7 @@
           <p class="key3"><span><i class="hit-key"></i>Debt now</span> <span><i class="limit-mark"></i>Limit</span> <span><i class="later-mark"></i>Limit that starts later</span></p>
           <ul class="rows" id="room"></ul>
           <div class="foot">
+            <button class="more" data-list="room"></button>
             <details><summary>How this works</summary>
               <p>My estimate of how far EBITDA could fall before each miner reaches the lowest limit its lenders have set, now or later. Limits that had ended or been replaced by <span id="room-date"></span> are left out.</p>
               <p>Lenders use their own definitions, so their ratios can differ from mine. Vale's uses total debt, because its limit does. Evolution doesn't define its ratio, so I assumed it means net debt / EBITDA.</p>
