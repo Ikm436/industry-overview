@@ -63,7 +63,8 @@ for (const markets of [trial, "MARKETS"]) {
   assert.ok(apart(metals), "big circles overlap");
   for (const metal of metals) {
     assert.ok(apart(metal.miners), `${metal.commodity}: miners overlap`);
-    for (const miner of metal.miners) assert.ok(Math.hypot(miner.x, miner.y) + miner.r <= metal.r, `${metal.commodity}: ${miner.ticker} is outside its circle`);
+    assert.ok(metal.room >= 0, metal.commodity);
+    for (const miner of metal.miners) assert.ok(Math.hypot(miner.x, miner.y + metal.room) + miner.r <= metal.r, `${metal.commodity}: ${miner.ticker} is outside its circle`); // even moved all the way down
   }
 }
 assert.equal(run('output("silver")').find((row) => row.ticker === "AIS").year, 2026); // its years are out of order in the research

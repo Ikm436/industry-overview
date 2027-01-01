@@ -93,14 +93,23 @@ i { flex: none; display: inline-block; width: 12px; height: 12px; border-radius:
 #commodity-name { margin: 0; font-size: 24px; }
 #bubbles { display: block; width: 100%; }
 #bubbles-note { min-height: 48px; margin: 16px 0 8px; } /* room for two lines, so the page doesn't jump */
-.metal { cursor: pointer; }
+/* app.js sets --label and --detail while it zooms, so the labels stay the same size on screen */
+.metal { cursor: pointer; transition: opacity 0.5s; }
+.zoomed .metal { cursor: default; }
+.metal.away { opacity: 0; pointer-events: none; }
+.metal circle { vector-effect: non-scaling-stroke; }
 .metal > circle { fill: #2a2a2d; stroke: var(--page); stroke-width: 4px; }
-.metal:hover > circle, .metal.on > circle { fill: #39383e; }
+svg:not(.zoomed) .metal:hover > circle { fill: #39383e; }
+.miners { transform: translateY(min(22px * var(--label), var(--room))); }
 .miner circle { fill: var(--metal); stroke: #2a2a2d; stroke-width: 1.5px; }
 .miner:hover circle { stroke: var(--text); }
-.metal text { fill: var(--text); font-size: 16px; font-weight: 600; text-anchor: middle; pointer-events: none; }
-.metal .money { fill: #b4b2ba; font-size: 14px; font-weight: 400; }
-.miner text { fill: var(--number); font-size: 13px; dominant-baseline: central; }
+.metal text { fill: var(--text); font-size: calc(16px * var(--label)); font-weight: 600; text-anchor: middle; pointer-events: none; }
+.metal .name { transform: translateY(calc(18px * var(--label))); }
+.metal .money { fill: #b4b2ba; font-size: calc(14px * var(--label)); font-weight: 400; transform: translateY(calc(33px * var(--label))); }
+.miner text { fill: var(--number); font-size: calc(13px * var(--label)); dominant-baseline: central; }
+.miner .raised { transform: translateY(calc(-8px * var(--label) * var(--detail))); } /* makes room for the share under it */
+.miner .share { font-weight: 400; transform: translateY(calc(9px * var(--label))); }
+.miner .late { opacity: calc(var(--detail) * 3 - 2); } /* only appears at the end of the zoom */
 .output li { display: grid; grid-template-columns: 1fr auto; padding: 5px 0; font-variant-numeric: tabular-nums; }
 .output div { grid-column: 1 / -1; height: 8px; min-width: 2px; margin-top: 4px; border-radius: 0 4px 4px 0; }
 
@@ -117,6 +126,6 @@ i { flex: none; display: inline-block; width: 12px; height: 12px; border-radius:
 /* Phones: the circles shrink, so only the metals' names stay, but bigger */
 @media (max-width: 560px) {
   .chips { flex-wrap: nowrap; overflow-x: auto; margin-right: -16px; padding: 4px 16px 4px 4px; } /* one row you swipe */
-  .metal .name { font-size: 24px; translate: 0 12px; }
+  .metal .name { font-size: calc(24px * var(--label)); transform: translateY(calc(30px * var(--label))); }
   .metal .money, .miner text { display: none; }
 }

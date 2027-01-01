@@ -150,9 +150,8 @@ function bubbles(markets) {
       return { ...row, share, r: r * Math.sqrt(share / 100) };
     });
     d3.packSiblings(miners); // reads each r, and adds an x and y so none overlap
-    const down = Math.min(22, r - d3.packEnclose(miners).r - 3); // moves the miners down to leave room for the metal's name
-    for (const miner of miners) miner.y += down;
-    return { ...market, r, miners };
+    const room = r - d3.packEnclose(miners).r - 3; // how far the miners can move down, to make space for the metal's name
+    return { ...market, r, miners, room };
   });
   d3.packSiblings(metals); // the same again for the big circles
   for (const metal of metals) [metal.x, metal.y] = [metal.y, metal.x]; // on its side, because the page is wider than it is tall
@@ -224,42 +223,99 @@ function highlight(number) {
   }
 }
 
-const BUBBLES_NOTE = "Small circles are our miners' share of world output. The grey space is everyone else. Pick a metal to see its miners.";
+const ZOOMED = 300; // a picked metal is drawn as if its radius was 300, whatever its real size
+const marketSize = (metal) => `US$${metal.value.toFixed(0)}bn`;
+const marketSum = (metal) => `${capitalise(metal.commodity)}: ${metal.output.toLocaleString("en")} ${metal.output_unit} a year × ${metal.price.toLocaleString("en")} ${metal.price_unit} = ${marketSize(metal)}`;
+const worldShare = (miner) => (miner.share < 0.1 ? "under 0.1%" : `${miner.share.toFixed(1)}%`);
 
-function showBubbles() {
-  const metals = bubbles(MARKETS);
-  const money = (metal) => `US$${metal.value.toFixed(0)}bn`;
-  const month = new Date(MARKETS[0].price_month).toLocaleString("en", { month: "long", year: "numeric", timeZone: "UTC" }); // "2026-11" becomes November 2026
-  const [left, top] = [Math.min(...metals.map((metal) => metal.x - metal.r)), Math.min(...metals.map((metal) => metal.y - metal.r))];
-  const [right, bottom] = [Math.max(...metals.map((metal) => metal.x + metal.r)), Math.max(...metals.map((metal) => metal.y + metal.r))];
-
-  fill("bubbles-title", `${capitalise(metals[0].commodity)} is the biggest metal market, at ${money(metals[0])} a year`);
-  fill("bubbles-month", `World output × ${month} price`);
-  fill("bubbles-note", BUBBLES_NOTE);
-  const svg = document.getElementById("bubbles");
-  svg.setAttribute("viewBox", `${left} ${top} ${right - left} ${bottom - top}`);
-  svg.setAttribute("aria-label", metals.map((metal) => `${capitalise(metal.commodity)} ${money(metal)}`).join(", "));
-  fill("bubbles", metals.map((metal) => {
-    const about = `${capitalise(metal.commodity)}: ${metal.output.toLocaleString("en")} ${metal.output_unit} a year × ${metal.price.toLocaleString("en")} ${metal.price_unit} = ${money(metal)}`;
+// Draws every circle once. After that, picking a metal only moves the view
+function drawBubbles() {
+  fill("bubbles", bubbles(MARKETS).map((metal) => {
     const miners = metal.miners.map((miner) => {
-      const share = miner.share < 0.1 ? "under 0.1" : miner.share.toFixed(1);
-      const name = miner.r > 19 ? `<text x="${miner.x}" y="${miner.y}">${miner.ticker}</text>` : ""; // only where it fits
-      return `<g class="miner" data-note="${COMPANIES[miner.ticker]}: ${share}% of the world's ${metal.commodity}, ${fy(miner.year)}"><circle cx="${miner.x}" cy="${miner.y}" r="${miner.r}"/>${name}</g>`;
+      const zoomed = (miner.r / metal.r) * ZOOMED; // its radius once its metal is picked. Names go where they fit
+      let label = "";
+      if (zoomed > 19) label += `<text class="${zoomed > 26 ? "raised" : ""} ${miner.r > 19 ? "" : "late"}" x="${miner.x}" y="${miner.y}">${miner.ticker}</text>`;
+      if (zoomed > 26) label += `<text class="share late" x="${miner.x}" y="${miner.y}">${worldShare(miner)}</text>`;
+      return `<g class="miner" data-note="${COMPANIES[miner.ticker]}: ${worldShare(miner)} of the world's ${metal.commodity}, ${fy(miner.year)}"><circle cx="${miner.x}" cy="${miner.y}" r="${miner.r}"/>${label}</g>`;
     }).join("");
-    return `<g class="metal" data-metal="${metal.commodity}" data-note="${about}" transform="translate(${metal.x} ${metal.y})" style="--metal: ${COLOURS[metal.commodity]}; --number: ${numberColour(metal.commodity)}">
-      <circle r="${metal.r}"/><text class="name" y="${18 - metal.r}">${capitalise(metal.commodity)}</text><text class="money" y="${33 - metal.r}">${money(metal)}</text>${miners}</g>`;
+    return `<g class="metal" data-metal="${metal.commodity}" data-note="${marketSum(metal)}" transform="translate(${metal.x} ${metal.y})" style="--metal: ${COLOURS[metal.commodity]}; --number: ${numberColour(metal.commodity)}; --room: ${metal.room}px">
+      <circle r="${metal.r}"/><text class="name" y="${-metal.r}">${capitalise(metal.commodity)}</text><text class="money" y="${-metal.r}">${marketSize(metal)}</text><g class="miners">${miners}</g></g>`;
   }).join(""));
 }
 
+let camera = null; // the part of the drawing you can see now
+let frame = 0;
+
+// Moves the view smoothly from where it is now. label is how big the text is drawn, and detail goes from 0 (all) to 1 (zoomed in)
+function moveCamera(target) {
+  const svg = document.getElementById("bubbles");
+  const from = camera || target; // the first time there is nothing to move from
+  const time = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 800; // milliseconds
+  const start = performance.now();
+  const step = (now) => {
+    const done = Math.min(1, Math.max(0, (now - start) / time));
+    const eased = done * done * (3 - 2 * done); // starts and ends gently
+    const width = from.width * (target.width / from.width) ** eased; // the same % each moment, so the zoom looks steady
+    const part = from.width === target.width ? eased : (width - from.width) / (target.width - from.width);
+    camera = {};
+    for (const key of Object.keys(target)) camera[key] = from[key] + (target[key] - from[key]) * part;
+    svg.setAttribute("viewBox", `${camera.x} ${camera.y} ${camera.width} ${camera.height}`);
+    svg.style.setProperty("--label", camera.label);
+    svg.style.setProperty("--detail", camera.detail);
+    if (done < 1) frame = requestAnimationFrame(step);
+  };
+  cancelAnimationFrame(frame); // in case it is still moving to the last pick
+  step(start);
+}
+
+// The view, headline and note for one metal, or for all of them
+function showBubbles(commodity) {
+  const metals = bubbles(MARKETS);
+  const picked = metals.find((metal) => metal.commodity === commodity); // nothing for "all", or for a metal with no world figure, like lithium
+  const seen = picked ? [picked] : metals;
+  const [x, y] = [Math.min(...seen.map((metal) => metal.x - metal.r)), Math.min(...seen.map((metal) => metal.y - metal.r))];
+  const [right, bottom] = [Math.max(...seen.map((metal) => metal.x + metal.r)), Math.max(...seen.map((metal) => metal.y + metal.r))];
+  moveCamera({ x, y, width: right - x, height: bottom - y, label: picked ? picked.r / ZOOMED : 1, detail: picked ? 1 : 0 });
+
+  let title = `${capitalise(metals[0].commodity)} is the biggest metal market, at ${marketSize(metals[0])} a year`;
+  let note = "Small circles are our miners' share of world output. The grey space is everyone else. Pick a metal to zoom in.";
+  if (picked) {
+    const [biggest] = picked.miners;
+    title = `${COMPANIES[biggest.ticker]} leads our ${commodity} miners, at ${worldShare(biggest)} of the world's`;
+    note = `${marketSum(picked)}. The grey space is everyone else.`;
+  } else if (commodity !== "all") {
+    note = `There's no world market figure for ${commodity}, so this shows the metals that have one.`;
+  }
+  const month = new Date(MARKETS[0].price_month).toLocaleString("en", { month: "long", year: "numeric", timeZone: "UTC" }); // "2026-11" becomes November 2026
+  fill("bubbles-title", title);
+  fill("bubbles-month", `World output × ${month} price`);
+  fill("bubbles-note", note);
+  document.getElementById("copper-note").hidden = picked !== undefined && commodity !== "copper";
+
+  const svg = document.getElementById("bubbles");
+  svg.dataset.note = note; // what to go back to when the mouse leaves a circle
+  svg.setAttribute("aria-label", seen.map((metal) => `${capitalise(metal.commodity)} ${marketSize(metal)}`).join(", "));
+  svg.classList.toggle("zoomed", picked !== undefined);
+  for (const metal of svg.querySelectorAll(".metal")) metal.classList.toggle("away", picked !== undefined && metal.dataset.metal !== commodity);
+}
+
 function showCommodity(commodity) {
+  for (const button of document.querySelectorAll("#commodities button")) button.setAttribute("aria-pressed", button.value === commodity);
+  showBubbles(commodity);
+  const bar = (name, note, value, width, colour) => `<li><span>${name} <small>${note}</small></span>${value}<div style="width: ${width * 100}%; background: ${colour}"></div></li>`;
+  if (commodity === "all") { // tonnes and ounces can't share a chart, so compare the markets in dollars instead
+    fill("commodity-name", "All metals");
+    fill("commodity-headline", `${MARKETS.length} metals with world figures`);
+    fill("output-title", "World market, US$ billion a year");
+    fill("output", MARKETS.map((metal) => bar(capitalise(metal.commodity), "", withCommas(metal.value), metal.value / MARKETS[0].value, COLOURS[metal.commodity])).join(""));
+    return;
+  }
   const rows = output(commodity);
   const colour = COLOURS[commodity] || OTHER_COLOUR;
-  for (const metal of document.querySelectorAll("[data-metal]")) metal.classList.toggle("on", metal.dataset.metal === commodity);
-  for (const button of document.querySelectorAll("#commodities button")) button.setAttribute("aria-pressed", button.value === commodity);
   fill("commodity-name", capitalise(commodity));
   fill("commodity-headline", `${rows.length} of ${Object.keys(COMPANIES).length} companies report output`);
-  fill("output-unit", `${rows[0].unit}, newest year`);
-  fill("output", rows.map((row) => `<li><span>${COMPANIES[row.ticker]} <small>${fy(row.year)}</small></span>${withCommas(row.value)}<div style="width: ${(row.value / rows[0].value) * 100}%; background: ${colour}"></div></li>`).join(""));
+  fill("output-title", `Output by company, ${rows[0].unit}, newest year`);
+  fill("output", rows.map((row) => bar(COMPANIES[row.ticker], fy(row.year), withCommas(row.value), row.value / rows[0].value, colour)).join(""));
 }
 
 function showRanking() {
@@ -278,7 +334,7 @@ function start() {
   const company = document.getElementById("company");
   const commodities = document.getElementById("commodities");
   fill("company", Object.keys(COMPANIES).map((ticker) => `<option value="${ticker}">${COMPANIES[ticker]}</option>`).join(""));
-  fill("commodities", COMMODITIES.map((name) => `<button value="${name}"><i style="background: ${COLOURS[name] || OTHER_COLOUR}"></i>${capitalise(name)}</button>`).join(""));
+  fill("commodities", `<button value="all">All</button>` + COMMODITIES.map((name) => `<button value="${name}"><i style="background: ${COLOURS[name] || OTHER_COLOUR}"></i>${capitalise(name)}</button>`).join(""));
   company.addEventListener("change", () => showCompany(company.value));
   commodities.addEventListener("click", (event) => {
     const button = event.target.closest("button"); // nothing if the click landed between two buttons
@@ -294,17 +350,17 @@ function start() {
     box.addEventListener("mouseleave", () => highlight());
   }
   const circles = document.getElementById("bubbles");
-  const describe = (event) => fill("bubbles-note", event.target.closest("[data-note]")?.dataset.note || BUBBLES_NOTE); // the circle under the mouse, if there is one
+  const describe = (event) => fill("bubbles-note", event.target.closest("[data-note]").dataset.note); // the circle under the mouse, or the usual note
   circles.addEventListener("mouseover", describe);
-  circles.addEventListener("mouseleave", () => fill("bubbles-note", BUBBLES_NOTE));
-  circles.addEventListener("click", (event) => { // picks that metal, the same as its button
-    describe(event); // for phones, which have no mouse
-    const metal = event.target.closest("[data-metal]")?.dataset.metal;
-    if (metal) showCommodity(metal);
+  circles.addEventListener("mouseleave", () => fill("bubbles-note", circles.dataset.note));
+  circles.addEventListener("click", (event) => {
+    const metal = event.target.closest("svg:not(.zoomed) [data-metal]"); // zooms in, the same as its button
+    if (metal) showCommodity(metal.dataset.metal);
+    else describe(event); // already zoomed in: says who it is, for phones, which have no mouse
   });
-  showBubbles(); // before showCommodity, which outlines the picked one
   showCompany(company.value); // .value, because a browser can remember the last pick after a refresh
-  showCommodity(COMMODITIES[0]);
+  drawBubbles();
+  showCommodity("all");
   showRanking();
 }
 
