@@ -23,12 +23,13 @@ Run the tests with `.venv/bin/python -m pytest`.
 
 ## Web version
 
-`web/` has the same two pages in plain HTML, CSS and JavaScript. Its Industry page starts with the miners that need a closer look, and why. It also has a business description, revenue by customer location, a map of each company's main mines, circles comparing the size of each metal's world market, ten years of each metal's price compared with its normal level, how often each metal's price has slumped during a 3 or 5 year loan, five years of each company's debt, how close six of them are to their lenders' limits, how far prices could fall before they only cover each miner's costs, and when each company's debt falls due. Open `web/index.html` in a browser; there is nothing to install or run.
+`web/` has the same two pages in plain HTML, CSS and JavaScript. Its Industry page starts with how many miners would be in trouble if prices fell, with a slider to change the fall, and the miners that need a closer look. It follows your computer's light or dark setting. The two pages also have a business description, revenue by customer location, a map of each company's main mines, circles comparing the size of each metal's world market, ten years of each metal's price compared with its normal level, how often each metal's price has slumped during a 3 or 5 year loan, five years of each company's debt, how close six of them are to their lenders' limits, how far prices could fall before they only cover each miner's costs, and when each company's debt falls due. Open `web/index.html` in a browser; there is nothing to install or run.
 
 | File | What it does |
 |---|---|
 | index.html | The structure of the page |
-| style.css | The look |
+| style.css | The look of the Company page |
+| industry.css | The look of the Industry page, in light and dark |
 | app.js | Works out the numbers and fills in the page |
 | data.js | The figures, made by `build_data.py` |
 | prices.js | Monthly metal prices, made by `build_prices.py`: the last ten years, and the full history since 1990 |
@@ -47,9 +48,17 @@ Each miner gets four tests. The cut-offs are mine, not a bank policy, and are to
 | Debt (net debt / EBITDA) | over 3x | over 1.5x, or over 3x in any of the five years |
 | Room before the lenders' limit | under 25% | under 50% |
 | Cover for the next year's debt | under 1.5x | under 2.5x |
-| Price room, main metal only | under 25% | fell 20 points or more since its first year |
+| Price fall that takes debt to 3x | under 10%, or already over 3x | under 20% |
 
-Any red, or two ambers, means a closer look. One amber means watch. A test is grey when there is nothing to compare, such as no published limit, and grey is never counted as clear. Having no debt due within a year is clear.
+Any red, or two ambers, means a closer look. One amber means watch. A test is grey when there is nothing to compare, such as no published limit, and grey is never counted as clear. Having no debt due within a year is clear, and so is net cash.
+
+### What a price fall does
+
+- New EBITDA = EBITDA - price fall x revenue, from each miner's newest year.
+- A miner is in trouble if it has net debt, and its new EBITDA is zero or less or its debt is over 3x the new EBITDA. It gets a red ring on every chart.
+- The price fall that takes a miner to 3x = (EBITDA - net debt / 3) / revenue. Miners with net cash are left out.
+
+This is my estimate. Sales volumes and costs stay the same and every product falls together. The fall is from each miner's last reported year, not today's price. Hedges aren't counted.
 
 ### How the debt charts work
 
@@ -70,7 +79,7 @@ Cover is (cash + undrawn bank loans) / debt due within a year, from each company
 
 - If undrawn loans aren't published, or are in a different currency from the cash, only cash is counted and the row says "cash only". Currencies are never converted, and a blank is never treated as zero.
 - Some companies include future interest in these figures and others only the loan amount, so the two types aren't exactly comparable. Each row says which it is. Leases are left out.
-- "Changed since" means the newest refinancing information is dated after that year-end. The bars don't include it.
+- "Refinanced since" means the newest refinancing information is dated after that year-end. The bars don't include it.
 
 ## Update the figures
 
@@ -99,4 +108,4 @@ The mid-cycle and bad prices don't refresh by themselves. Mid-cycle prices are f
 2. Its start is the average price over the 12 months up to that month.
 3. If any separate year of the loan averages at least 25% below the start, it hit a deep slump.
 
-These are real past prices, not a simulation. Loans that start close together overlap, so the percentages come from a few real slumps and aren't the chance of one.
+These are real past prices, not a simulation. Loans that start close together overlap, so the percentages come from a few real slumps and aren't the chance of one. The charts draw every fourth loan, but the percentages count them all.

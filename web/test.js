@@ -193,7 +193,7 @@ const expectedRoom = { // worked out separately
 };
 for (const [name, value] of Object.entries(expectedRoom)) assert.equal(roomOf[name], value, name);
 assert.deepEqual(run('PAIRS.filter((pair) => pair.name === "CIA iron ore")').map((pair) => `${pair.year} ${pair.room.toFixed(0)}`), ["2022 69", "2023 44", "2024 42", "2025 34", "2026 33"]);
-for (const [i, pair] of recent.entries()) if (i > 0 && recent[i - 1].commodity === pair.commodity) assert.ok(pair.room >= recent[i - 1].room, pair.name); // least room first
+assert.ok(recent.every((pair, i) => i === 0 || pair.room >= recent[i - 1].room)); // least room first
 assert.deepEqual(newest.filter((pair) => pair.year < 2025).map((pair) => `${pair.name} ${pair.year}`).sort(), ["BHP energy coal 2023", "FMG iron ore 2023", "LUN nickel 2024", "MMI bauxite 2021", "S32 steelmaking coal 2024", "SFR copper 2023"]);
 assert.deepEqual(newest.filter((pair) => pair.sold).map((pair) => pair.name).sort(), ["LUN nickel", "S32 nickel", "S32 steelmaking coal"]); // not BHP's coal, which sold other mines
 assert.equal(run("costTitle()"), "Champion Iron's room fell from 69% to 33%");
@@ -241,7 +241,7 @@ const splitOf = Object.fromEntries(splits.map((row) => [row.ticker, row.shares.m
 assert.deepEqual([splitOf.MMI, splitOf.MIN, splitOf.CIA], ["77 / 23 / 0", "9 / 62 / 29", "8 / 31 / 61"]);
 assert.ok(splits.every((row, i) => i === 0 || row.shares[0] <= splits[i - 1].shares[0])); // most due within a year first
 assert.ok(run("DEBT_DUE").every((miner) => /^(INCLUDES INTEREST|PRINCIPAL ONLY)/.test(miner.debt_due_1y.note))); // or a row would get the wrong label
-assert.deepEqual(run("DEBT_DUE.filter(changedSince).map((miner) => miner.ticker)"), ["29M", "AIS", "CIA", "EVN", "FM", "GMD", "MMI", "NIC"]);
+assert.deepEqual(run("DEBT_DUE.filter(refinancedSince).map((miner) => miner.ticker)"), ["29M", "AIS", "CIA", "EVN", "FM", "GMD", "MMI", "NIC"]);
 assert.deepEqual(run("[1.26, 13.76, 2576.9].map(times)"), ["1.3x", "14x", "2,577x"]);
 
 assert.equal(run('shortNote("Debt", "PRINCIPAL ONLY. Excludes leases.")'), "");
@@ -253,18 +253,40 @@ const levels = (name, ...cases) => cases.map((values) => run(`${name}(${values.m
 assert.deepEqual(levels("debtLevel", [3.01, 3.01], [3, 3], [1.51, 1.51], [1.5, 1.5], [0.4, 3.01], [-1, 3], [null, 9]), ["red", "amber", "amber", "clear", "amber", "clear", "grey"]);
 assert.deepEqual(levels("roomLevel", [24.9], [25], [49.9], [50], [undefined]), ["red", "amber", "amber", "clear", "grey"]); // no limit is never clear
 assert.deepEqual(levels("coverLevel", [1.49], [1.5], [2.49], [2.5], [undefined]), ["red", "amber", "amber", "clear", "clear"]); // nothing due is clear
-assert.deepEqual(levels("priceLevel", [24.9, 0], [25, 19.9], [25, 20], [90, -30], [undefined, undefined]), ["red", "clear", "amber", "clear", "grey"]);
+assert.deepEqual(levels("fallLevel", [-1.2], [9.9], [10], [19.9], [20], [null]), ["red", "red", "amber", "amber", "clear", "clear"]); // below 0 is already over, and null is net cash
 const result = (...names) => run(`verdict(${JSON.stringify(names)})`).words;
 assert.deepEqual([result("red"), result("amber", "amber"), result("amber", "clear"), result("clear", "grey")], ["Closer look", "Closer look", "Watch", ""]);
 
 // Then the real miners, worked out separately
 const closer = run(`closerLook("${TODAY}")`);
-assert.deepEqual(closer.map((row) => `${row.ticker} ${Object.values(row.levels).join(" ")}: ${row.words}`), [ // debt, room, cover, price room
-  "NIC red red amber grey: Closer look", "FM red red clear clear: Closer look", "MMI amber grey red grey: Closer look", "CIA amber clear clear amber: Closer look",
-  "29M clear clear amber grey: Watch", "MIN amber grey clear grey: Watch",
+assert.deepEqual(closer.map((row) => `${row.ticker} ${Object.values(row.levels).join(" ")}: ${row.words}`), [ // debt, room, cover, price fall to 3x
+  "NIC red red amber red: Closer look", "FM red red clear red: Closer look", "MMI amber grey red amber: Closer look",
+  "CIA amber clear clear amber: Closer look", "MIN amber grey clear amber: Closer look", "29M clear clear amber clear: Watch",
 ]);
-assert.equal(run(`closerTitle(closerLook("${TODAY}"))`), "4 of 25 miners need a closer look");
+assert.equal(run(`closerTitle(closerLook("${TODAY}"))`), "5 of 25 miners need a closer look");
 assert.equal(run('closerTitle([{ words: "Closer look" }, { words: "Watch" }])'), "1 of 25 miners needs a closer look");
+
+// What a price fall does. Champion by hand: EBITDA 499.324 - 20% of revenue 1769.731 = 145.378, and net debt 783.736 / 145.378 = 5.39
+const champion = run('afterFall("CIA", 20)');
+assert.ok(Math.abs(champion.left - 145.378) < 0.001 && Math.abs(champion.ratio - 5.391) < 0.001 && champion.trouble);
+assert.ok(run('afterFall("NIC", 20)').left < 0 && run('afterFall("NIC", 20)').trouble); // no EBITDA left counts, even though the ratio is below 0
+assert.equal(run('afterFall("KIO", 90)').trouble, false); // no EBITDA left, but it has net cash
+assert.deepEqual([0, 10, 20, 30, 40].map((fall) => run(`inTrouble(${fall})`).length), [2, 2, 5, 8, 9]); // worked out separately
+assert.deepEqual(run("inTrouble(20)").sort(), ["CIA", "FM", "MIN", "MMI", "NIC"]);
+assert.deepEqual([0, 20].map((fall) => run(`troubleTitle(${fall})`)), ["If prices don't fall, 2 of 25 miners are in trouble", "If prices fall 20%, 5 of 25 miners are in trouble"]);
+const falls = run("falls()");
+assert.deepEqual(falls.slice(0, 8).map((row) => `${row.ticker} ${row.fall < 0 ? "over" : row.fall.toFixed(1)}`), ["FM over", "NIC over", "CIA 13.5", "MMI 16.4", "MIN 17.5", "29M 22.5", "VALE 29.7", "FCX 29.8"]);
+assert.ok(falls.every((row) => run(`newestFigures("${row.ticker}")`).netDebt > 0) && run('fallToLine("BHP")') > 0 && run('fallToLine("NEM")') === null); // net cash is left out
+for (const { ticker, fall } of falls.filter((row) => row.fall > 0)) assert.ok(Math.abs(run(`afterFall("${ticker}", ${fall})`).ratio - 3) < 1e-6, ticker); // exactly at the line
+assert.ok(run("Object.keys(COMPANIES)").every((ticker) => { const { ebitda, netDebt, year } = run(`newestFigures("${ticker}")`); return Math.abs(netDebt / ebitda - run(`get("${ticker}", DEBT, ${year})`)) < 0.006; })); // the same ratio as the debt chart
+assert.equal(run("fallTitle()"), "Champion Iron reaches 3x if prices fall 13.5%");
+assert.equal(run('trendTitle("all")'), "Room grew for all 7 gold miners and shrank for all 4 iron ore miners");
+assert.deepEqual(["copper", "aluminium"].map((metal) => run(`trendTitle("${metal}")`)), ["Room grew for 5 of 9 copper miners", "No room to compare for aluminium"]);
+
+// Every metal drawn on the Industry page has a colour in industry.css
+const styles = fs.readFileSync(`${__dirname}/industry.css`, "utf8");
+const drawn = run("[...new Set([...MARKETS.map((market) => market.commodity), ...Object.keys(COMPANIES).map(mainMetal), ...PAIRS.map((pair) => pair.commodity)])].map(tint)");
+for (const colour of drawn) assert.ok(styles.includes(`${colour.slice(4, -1)}: light-dark(`), colour);
 
 // Every name app.js fills in is on the page
 const html = fs.readFileSync(`${__dirname}/index.html`, "utf8");

@@ -1,0 +1,241 @@
+/* The look of the Industry page. The Company page's is in style.css */
+
+/* light-dark() gives the light colour, then the dark one, and follows the computer's setting */
+:root:has([data-page="industry"]) { color-scheme: light dark; }
+body[data-page="industry"] {
+  --page: light-dark(#fff, #19191b); --soft: light-dark(#f1f1f0, #141415); --raise: light-dark(#ededec, #2a2a2d);
+  --text: light-dark(#171717, #ededed); --muted: light-dark(#525252, #a8a8ad); --quiet: light-dark(#6b6b6b, #929298); --line: light-dark(#17171718, #ededed1c);
+  --grey1: light-dark(#5c5c5e, #a4a4a9); --grey2: light-dark(#97979a, #77777d); --grey3: light-dark(#c2c2c5, #55555b); --grey4: light-dark(#e2e2e3, #36363a);
+  --red: light-dark(#cc0048, #ff4d6d); --amber: light-dark(#8a4b00, #f0b45c); --amber-back: light-dark(#fbeed8, #3a2c16); /* red only ever means trouble */
+  --gold: light-dark(#cfae55, #d6b863); --copper: light-dark(#cc8a5c, #d39468); --iron-ore: light-dark(#a35648, #ad6050); --aluminium: light-dark(#4f8fd0, #6199d6);
+  --nickel: light-dark(#3a9a76, #4da382); --zinc: light-dark(#98568c, #b072a4); --silver: light-dark(#8995a0, #b3bcc3);
+  --steelmaking-coal: light-dark(#55565c, #74757c); --energy-coal: light-dark(#7a9f81, #7fa587); --bauxite: light-dark(#b8a27c, #e6d9c0);
+  --side: max(clamp(16px, 4vw, 56px), calc((100vw - 1400px) / 2)); /* the space on each side */
+  max-width: none; padding: 0; font-size: 15px; line-height: 20px; overflow-x: clip;
+}
+[data-page="industry"] .switch { position: static; width: fit-content; margin: 20px var(--side) 20px auto; background: var(--raise); }
+[data-page="industry"] .switch button, .tabs button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 6px; background: none; color: var(--muted); font: inherit; font-weight: 500; cursor: pointer; }
+[data-page="industry"] .switch [aria-pressed="true"], .tabs [aria-pressed="true"] { background: light-dark(#fff, #3c3c41); color: var(--text); box-shadow: 0 1px 2px #0001; }
+#industry-page p, #industry-page h2, #industry-page h3 { margin: 0; }
+#industry-page [tabindex] { scroll-margin-block: 60px; } /* or the links at the top would cover it */
+#industry-page :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+/* The top: a big heading, links to each group, then the metal buttons */
+.lead { padding: 36px var(--side) 0; }
+#industry-page h1 { max-width: 25em; margin: 0; font-size: clamp(26px, 3.3vw, 42px); font-weight: 500; line-height: 1.15; text-wrap: balance; }
+#industry-page .lead p { margin-top: 10px; color: var(--muted); }
+.jump { position: sticky; top: 0; z-index: 4; display: flex; gap: 2px 22px; margin-top: 18px; padding: 10px var(--side); border-bottom: 1px solid var(--line); background: var(--page); }
+.jump a { flex: none; padding: 5px 0; color: var(--muted); text-decoration: none; }
+.jump a:hover, .jump [aria-current="true"] { color: var(--text); }
+.jump [aria-current="true"] { font-weight: 500; box-shadow: 0 2px 0 var(--grey1); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 26px var(--side) 0; }
+.chips button { display: flex; flex: none; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 20px; background: none; color: var(--text); font: inherit; font-weight: 500; cursor: pointer; }
+.chips button:hover { background: var(--soft); }
+.chips [aria-pressed="true"] { border-color: var(--text); background: var(--text); color: var(--page); }
+.chips i { border-radius: 50%; }
+
+/* Each group has a line above it and a small grey name. Inside is a grid of 12 columns */
+.gp { padding: 44px var(--side) 52px; border-top: 1px solid var(--line); scroll-margin-top: 50px; }
+.chips + .gp { padding-top: 28px; border-top: 0; }
+#industry-page .gp > h2 { display: block; margin-bottom: 26px; color: var(--muted); font-size: 15px; font-weight: 400; }
+.gr { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 56px 60px; }
+.gr > div { display: flex; flex-direction: column; grid-column: span var(--s); min-width: 0; }
+#industry-page .gr h3 { margin-bottom: 12px; color: var(--text); font-size: 21px; font-weight: 500; line-height: 28px; text-wrap: balance; }
+#industry-page .key3 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; min-height: 20px; margin-bottom: 16px; color: var(--muted); font-size: 14px; }
+.key3 > span { display: flex; align-items: center; gap: 8px; }
+.tabs { display: flex; margin: -6px 8px -4px 0; padding: 4px; border-radius: 10px; background: var(--raise); }
+.tabs button { min-height: 36px; padding: 0 14px; }
+#industry-page text { fill: var(--muted); font-size: 14px; }
+#industry-page .strong { fill: var(--text); font-weight: 500; }
+.middle { text-anchor: middle; }
+
+/* Under each picture: "Show all" and "How this works" */
+.foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 16px; }
+.foot details[open] { flex-basis: 100%; }
+.more, .foot summary { display: block; width: fit-content; min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--muted); font: inherit; font-size: 14px; line-height: 30px; cursor: pointer; }
+.foot summary::-webkit-details-marker { display: none; }
+.more:hover, .foot summary:hover { background: var(--raise); color: var(--text); }
+#industry-page .foot p { max-width: 70ch; margin-top: 10px; color: var(--muted); font-size: 14px; }
+.foot a { color: inherit; text-underline-offset: 3px; }
+
+/* The floating note */
+#tip { position: absolute; z-index: 9; width: max-content; max-width: min(360px, calc(100vw - 16px)); padding: 8px 12px; border-radius: 8px; background: var(--text); color: var(--page); font-size: 14px; line-height: 19px; pointer-events: none; }
+#tip small { display: block; margin-top: 4px; color: inherit; font-size: 13px; line-height: 17px; opacity: 0.8; }
+#tip small::first-letter { text-transform: uppercase; }
+
+/* A red ring on every miner in trouble at the slider's price fall */
+.ring, .trouble .who::after { box-sizing: border-box; width: 12px; height: 12px; border: 2px solid var(--red); border-radius: 50%; }
+.trouble .who::after { content: ""; display: inline-block; margin-left: 8px; vertical-align: -1px; }
+.miner.trouble circle { stroke: var(--red); stroke-width: 2.5px; }
+.debt.trouble circle:last-child, .trend.trouble circle:last-child { stroke: var(--red); stroke-width: 2.5px; }
+
+/* The slider */
+.ctl { display: grid; gap: 2px; max-width: 340px; margin-bottom: 12px; }
+.ctl label { display: flex; justify-content: space-between; color: var(--muted); }
+.ctl b { color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; }
+.ctl input { appearance: none; width: 100%; height: 36px; margin: 0; background: linear-gradient(90deg, var(--grey1) calc(var(--fall) / var(--most) * 100%), var(--grey3) 0) 0 50% / 100% 4px no-repeat; cursor: pointer; }
+.ctl input::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; border: 3px solid var(--page); border-radius: 50%; background: var(--grey1); }
+.ctl input::-moz-range-thumb { width: 12px; height: 12px; border: 3px solid var(--page); border-radius: 50%; background: var(--grey1); }
+
+/* Market circles. app.js sets --label and --detail while it zooms, so the labels stay the same size on screen */
+#bubbles { display: block; width: 100%; }
+.metal { cursor: pointer; transition: opacity 0.5s; }
+.zoomed .metal { cursor: default; }
+.metal.away { opacity: 0; pointer-events: none; }
+.metal circle { vector-effect: non-scaling-stroke; }
+.metal > circle { fill: var(--grey4); }
+.miners { transform: translateY(min(22px * var(--label), var(--room))); }
+.miner circle { fill: var(--metal); stroke: var(--page); stroke-width: 1px; }
+.miner:hover circle { stroke: var(--text); stroke-width: 3px; }
+#industry-page .metal text { fill: var(--text); font-size: calc(14px * var(--label)); text-anchor: middle; pointer-events: none; }
+#industry-page .metal .name { transform: translateY(calc(18px * var(--label))); }
+#industry-page .metal.large .name { font-size: calc(18px * var(--label)); transform: translateY(calc(24px * var(--label))); }
+#industry-page .metal .money { fill: var(--muted); opacity: calc(var(--detail) * 3 - 2); transform: translateY(calc(42px * var(--label))); }
+#industry-page .miner text { fill: var(--number); font-size: calc(13px * var(--label)); font-weight: 500; dominant-baseline: central; }
+.miner .raised { transform: translateY(calc(-8px * var(--label) * var(--detail))); } /* makes room for the share under it */
+.miner .share { font-weight: 400; transform: translateY(calc(9px * var(--label))); }
+.miner .late { opacity: calc(var(--detail) * 3 - 2); } /* only appears at the end of the zoom */
+
+/* Price strips */
+#strips { display: block; flex: 1; width: calc(100% - 96px); min-height: 400px; margin-left: 96px; overflow: visible; outline: none; } /* the names hang out to the left */
+#strips svg { overflow: visible; }
+.strip { outline: none; transition: opacity 0.3s; }
+.strip .behind { width: calc(100% + 96px); fill: transparent; }
+.strip:hover .behind { fill: var(--soft); }
+.strip:focus-visible .behind { stroke: var(--text); stroke-width: 2px; }
+.month { stroke: var(--metal); stroke-width: 2px; opacity: 0.3; }
+.halo { stroke: var(--page); stroke-width: 7px; }
+.newest { stroke: var(--text); stroke-width: 3.5px; stroke-linecap: round; }
+.bad { fill: var(--text); stroke: var(--text); stroke-width: 1.5px; }
+.bad.open { fill: var(--page); }
+.normal { stroke: var(--grey2); }
+.double, .zero { stroke: var(--line); }
+.ten-years { width: 26px; height: 12px; border-radius: 0; background: repeating-linear-gradient(90deg, var(--grey2) 0 2px, transparent 2px 4px); }
+.now-mark, .limit-mark, .later-mark { width: 4px; height: 18px; border-radius: 2px; background: var(--text); }
+.bad-key { background: var(--text); clip-path: polygon(0 10%, 100% 10%, 50% 95%); border-radius: 0; }
+.bad-key.open { clip-path: polygon(0 10%, 100% 10%, 50% 95%, 50% 72%, 78% 24%, 22% 24%, 50% 72%, 50% 95%); }
+
+/* Who needs a closer look? Each box has a symbol too, so it doesn't rely on colour */
+.closer { table-layout: fixed; width: calc(100% + 8px); margin: 0 -4px; border-collapse: separate; border-spacing: 4px; }
+.closer th, .closer td { padding: 10px 12px; border: 0; }
+.closer th:first-child { padding-left: 0; }
+.closer thead th { padding-block: 0 6px; color: var(--text); vertical-align: top; }
+#industry-page .closer small { display: block; color: var(--muted); font-size: 14px; }
+.closer tbody tr { cursor: pointer; transition: opacity 0.3s; }
+.closer button { padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 500; text-align: left; cursor: pointer; }
+.closer tr:hover button { text-decoration: underline; text-decoration-color: var(--grey2); text-underline-offset: 4px; }
+.closer td { border-radius: 6px; background: var(--soft); }
+.closer b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.closer .red { background: color-mix(in srgb, var(--red) 14%, var(--page)); }
+.closer .red .sign { color: var(--red); }
+.closer .amber { background: var(--amber-back); }
+.closer .amber .sign { color: var(--amber); }
+#industry-page .closer .update { display: none; }
+@media (hover: none) { #industry-page .closer .update { display: block; } } /* a touch screen can't hover, so it always shows */
+
+/* Deep slumps */
+#slumps { display: grid; flex: 1; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 216px; align-content: start; gap: 16px 18px; }
+#slumps li { display: flex; flex-direction: column; outline-offset: 4px; }
+#slumps p { display: flex; justify-content: space-between; height: 36px; font-weight: 500; font-size: 14px; line-height: 18px; }
+#slumps b { font-weight: 500; }
+#industry-page #slumps small { display: block; color: var(--muted); font-size: 14px; }
+#slumps svg { display: block; flex: 1; width: 100%; min-height: 0; }
+#slumps path { fill: none; vector-effect: non-scaling-stroke; }
+.safe { stroke: var(--grey2); opacity: 0.22; }
+.hit { stroke: var(--metal); stroke-width: 1.25px; opacity: 0.5; }
+.worst { stroke: var(--text); stroke-width: 2.5px; }
+.start, .limit { stroke: var(--grey2); }
+.limit { stroke-dasharray: 3 4; }
+.hit-key { background: var(--grey1); }
+.line-key { width: 24px; height: 2.5px; border-radius: 0; background: var(--text); }
+
+/* Lists with a bar on each row. The rows grow a little, so two lists side by side end at the same height */
+.rows { display: grid; flex: 1; grid-auto-rows: minmax(min-content, var(--tallest, 72px)); align-content: start; margin: 0 -8px; }
+.rows li { display: grid; grid-template-columns: 1fr auto; align-content: center; column-gap: 12px; padding: 6px 8px; border-radius: 6px; transition: opacity 0.3s; }
+.rows li:hover { background: var(--soft); }
+.rows b { font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#industry-page .rows small { margin-left: 4px; color: var(--quiet); font-size: 13px; }
+.bar { position: relative; display: flex; grid-column: 1 / -1; gap: 2px; height: 10px; margin-top: 6px; }
+.bar > div { min-width: 2px; border-radius: 3px; background: var(--metal); }
+.bar i { position: absolute; top: 50%; transform: translate(-50%, -50%); }
+#falls { --tallest: 54px; }
+#room { --tallest: 77px; }
+#falls .bar, #room .bar, #cover .bar { border-radius: 3px; background: var(--grey4); }
+.short > li:nth-child(n + 9):not(.picked) { display: none; } /* a picked metal's miners always show */
+.later-mark { width: 8px; border: 2px solid var(--text); background: var(--page); }
+.slider-mark { width: 2px; height: 18px; border-radius: 0; background: var(--red); }
+#falls .slider-mark { left: calc(var(--fall) / var(--widest) * 100%); }
+.second, .second-key { opacity: 0.5; }
+.third, .third-key { opacity: 0.22; }
+.first-key, .second-key, .third-key { background: var(--grey1); }
+
+/* Costs against price */
+#costs .bar { margin-inline: 6px; border-bottom: 1px solid var(--line); }
+.bar .cost-room { height: 6px; transform: translateY(-50%); }
+.cost-room { border-radius: 0; background: var(--metal, var(--grey2)); opacity: 0.4; }
+.cost-dot { border: 2px solid var(--metal, var(--grey2)); border-radius: 50%; background: var(--metal, var(--grey2)); }
+.cost-dot.hollow { background: var(--page); }
+.price-mark { width: 3px; height: 14px; border-radius: 0; background: var(--text); }
+
+/* Is the room growing or shrinking? */
+#trends { display: grid; flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: space-between; gap: 20px; }
+#trends.one { grid-template-columns: minmax(0, 1fr); }
+#trends p { margin-bottom: 10px; font-size: 14px; font-weight: 500; }
+#trends li > svg { display: block; width: calc(100% - 50px); overflow: visible; outline: none; } /* the names hang out to the right */
+#trends svg svg, .debt-name { overflow: visible; }
+#industry-page #trends text { font-size: 13px; }
+#trends text, #debt text { stroke: var(--page); stroke-width: 4px; paint-order: stroke; } /* the outline keeps words readable over lines */
+.leader { stroke: var(--grey3); }
+.trend { --ink: var(--metal); stroke: var(--ink); stroke-width: 2px; }
+.trend circle { fill: var(--ink); stroke-width: 1px; outline: none; }
+
+/* Five years of debt */
+#debt { display: block; width: calc(100% - 182px); height: 460px; margin-left: 32px; overflow: visible; outline: none; } /* the names hang out to the right */
+.debt-name .short { display: none; }
+.guide { stroke: var(--red); stroke-width: 1.5px; stroke-dasharray: 6 4; }
+#industry-page .guide-label { fill: var(--red); }
+.debt { --ink: var(--grey3); stroke: var(--ink); stroke-width: 1.5px; transition: opacity 0.3s; }
+.debt.over { --ink: var(--metal); stroke-width: 2.5px; }
+.debt.picked:not(.over) { --ink: var(--grey1); }
+.debt circle { fill: var(--ink); stroke-width: 1.5px; outline: none; }
+.debt .hollow { fill: var(--page); }
+.hollow-key { border: 2px solid var(--grey2); border-radius: 50%; }
+.debt.lit, .trend.lit { --ink: var(--text); stroke-width: 3px; }
+.debt .here, .trend circle:focus-visible { stroke: var(--text); stroke-width: 5px; }
+
+/* More detail */
+#more-detail > summary { width: fit-content; color: var(--muted); cursor: pointer; }
+#more-detail[open] > summary { margin-bottom: 26px; }
+#one-metal { margin-bottom: 40px; }
+#one-metal[hidden] { display: none; }
+
+/* Smaller windows, then phones: one column */
+@media (min-width: 821px) and (max-width: 1100px) { .gr { gap: 48px 32px; } }
+@media (max-width: 820px) {
+  [data-page="industry"] .switch { width: auto; margin: 12px 16px; }
+  [data-page="industry"] .switch button { flex: 1; }
+  .lead { padding-top: 24px; }
+  .jump, .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } /* one row you swipe */
+  .jump { gap: 20px; margin-top: 12px; padding-block: 8px; }
+  .chips { padding-top: 22px; }
+  .gp { padding-block: 30px 34px; }
+  .gr { grid-template-columns: minmax(0, 1fr); gap: 44px; }
+  .gr > div { grid-column: 1; }
+  #slumps { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 150px; }
+  .rows { grid-auto-rows: auto; }
+}
+@media (max-width: 560px) {
+  #industry-page .metal .name, #industry-page .metal.large .name { font-size: calc(24px * var(--label)); transform: translateY(calc(30px * var(--label))); } /* the circles shrink, so only the metals' names stay, but bigger */
+  .metal .money, .miner text { display: none; }
+  #trends { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #debt { width: calc(100% - 80px); } /* room for a short name, like MIN */
+  .debt-name .short { display: inline; }
+  .debt-name .long { display: none; }
+  /* the grid's rows become cards, with each test's name inside its box */
+  .closer, .closer thead, .closer tbody { display: block; width: auto; margin: 0 0 12px; }
+  .closer tr { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 20px; }
+  .closer thead th { padding: 0 8px 0 0; }
+  .closer thead th:first-child { display: none; }
+  .closer tbody th { grid-column: 1 / -1; padding: 0 0 4px; }
+  .closer td::before { content: attr(data-test); display: block; color: var(--muted); font-size: 14px; }
+}
