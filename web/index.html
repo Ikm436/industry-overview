@@ -82,9 +82,20 @@
         <!-- tabindex="-1" so the Tab key goes to each row, not to the whole chart first -->
         <svg id="strips" tabindex="-1" role="group" aria-label="Metal prices compared with their mid-cycle prices"></svg>
         <p id="prices-note"></p>
-        <p class="muted">Mid-cycle prices are from Fitch, December 2026, except silver's. Bad prices are my own stress test, not a forecast.</p>
-        <small>Prices: World Bank <a href="https://www.worldbank.org/en/research/commodity-markets">Commodity Price Data (The Pink Sheet)</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, divided here by each mid-cycle price.</small>
+        <small><a href="https://www.worldbank.org/en/research/commodity-markets">World Bank</a> prices (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), divided by Fitch's mid-cycle prices. Bad prices are my own stress test.</small>
       </section>
+    </div>
+    <section class="slumps">
+      <header>
+        <h2 id="slumps-title"></h2>
+        <div class="switch" id="slump-years" role="group" aria-label="Length of the loan"><button value="3">3 years</button><button value="5">5 years</button></div>
+      </header>
+      <p class="muted" id="slumps-note"></p>
+      <p class="legend"><span><i class="hit-key"></i>Deep slump</span> <span><i class="safe-key"></i>No deep slump</span> <span><i class="worst-key"></i>Worst loan</span> <span><i class="limit-key"></i>25% below the start</span></p>
+      <ul id="slumps"></ul>
+      <small>A deep slump is a year that averages at least 25% below the start. Loans that start close together overlap, so these are few real slumps, not a chance of one. Prices: World Bank, since January 1990.</small>
+    </section>
+    <div class="grid">
       <section>
         <h2 id="commodity-name"></h2>
         <p class="muted" id="commodity-headline"></p>

@@ -23,7 +23,7 @@ Run the tests with `.venv/bin/python -m pytest`.
 
 ## Web version
 
-`web/` has the same two pages in plain HTML, CSS and JavaScript, plus a business description, revenue by customer location, a map of each company's main mines, circles comparing the size of each metal's world market, and ten years of each metal's price compared with its normal level. Open `web/index.html` in a browser; there is nothing to install or run.
+`web/` has the same two pages in plain HTML, CSS and JavaScript, plus a business description, revenue by customer location, a map of each company's main mines, circles comparing the size of each metal's world market, ten years of each metal's price compared with its normal level, and how often each metal's price has slumped during a 3 or 5 year loan. Open `web/index.html` in a browser; there is nothing to install or run.
 
 | File | What it does |
 |---|---|
@@ -31,7 +31,7 @@ Run the tests with `.venv/bin/python -m pytest`.
 | style.css | The look |
 | app.js | Works out the numbers and fills in the page |
 | data.js | The figures, made by `build_data.py` |
-| prices.js | Ten years of monthly metal prices, made by `build_prices.py` |
+| prices.js | Monthly metal prices, made by `build_prices.py`: the last ten years, and the full history since 1990 |
 | price_levels.csv | Each metal's mid-cycle price and bad price, and where they come from |
 | d3-hierarchy.min.js | Fits circles together without overlapping, from [D3](https://d3js.org) (ISC licence) |
 | world.js | Country outlines for the mine map, simplified from [Natural Earth](https://www.naturalearthdata.com/) (public domain) |
@@ -55,6 +55,14 @@ The World Bank publishes new prices early each month. To get them:
 .venv/bin/python web/build_prices.py
 ```
 
-This downloads the monthly prices from the World Bank's [Commodity Price Data (The Pink Sheet)](https://www.worldbank.org/en/research/commodity-markets), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and keeps the last 120 months of 7 metals. The page divides each price by the metal's mid-cycle price.
+This downloads the monthly prices from the World Bank's [Commodity Price Data (The Pink Sheet)](https://www.worldbank.org/en/research/commodity-markets), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), for 7 metals. The price strips use the last 120 months, divided by each metal's mid-cycle price. The deep slumps use every month since January 1990, or since December 2008 for iron ore, because earlier prices were yearly contracts.
 
 The mid-cycle and bad prices don't refresh by themselves. Mid-cycle prices are from Fitch, December 2026, except silver's, which is its ten-year average. Bad prices are my own stress test, not a forecast. To change them, edit `web/price_levels.csv` and run the command again.
+
+### How the deep slumps are counted
+
+1. A loan starts in every month that has 12 months of prices before it and the full 3 or 5 years after it.
+2. Its start is the average price over the 12 months up to that month.
+3. If any separate year of the loan averages at least 25% below the start, it hit a deep slump.
+
+These are real past prices, not a simulation. Loans that start close together overlap, so the percentages come from a few real slumps and aren't the chance of one.

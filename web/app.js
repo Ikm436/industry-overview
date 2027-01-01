@@ -168,16 +168,48 @@ function priceStrips(metals) {
   return strips.sort((a, b) => b.now - a.now);
 }
 
-// How far along the chart a number goes, from 0 (left) to 100 (right). Math.log gives every doubling the same width
-function priceScale(strips) {
-  const all = strips.flatMap((strip) => [...strip.times, strip.bad]);
-  const left = Math.log(Math.min(...all) / 1.05); // 5% of space at each end
-  const right = Math.log(Math.max(...all) * 1.05);
-  return (times) => ((Math.log(times) - left) / (right - left)) * 100;
+// How far along a chart a number goes, from 0 to 100. Math.log gives every doubling the same space
+function logScale(all) {
+  const first = Math.log(Math.min(...all) / 1.05); // 5% of space at each end
+  const last = Math.log(Math.max(...all) * 1.05);
+  return (times) => ((Math.log(times) - first) / (last - first)) * 100;
 }
+const priceScale = (strips) => logScale(strips.flatMap((strip) => [...strip.times, strip.bad]));
 
 const usesAverage = (metal) => metal.mid_cycle_source === "ten-year average"; // silver, because Fitch gives it no mid-cycle price
 const priceTitle = (strip) => `${capitalise(strip.commodity)} is ${strip.now.toFixed(1)}x its ${usesAverage(strip) ? "ten-year average" : "mid-cycle price"}`;
+
+const SLUMP = 0.75; // a deep slump is a year that averages 25% or more below the start
+
+// One loan for every month that has 12 months of prices before it and enough years after it
+function loans(prices, years) {
+  const average = (end) => prices.slice(end - 11, end + 1).reduce((sum, row) => sum + row.price, 0) / 12; // the 12 months up to this one
+  const list = [];
+  for (let start = 11; start + years * 12 < prices.length; start++) {
+    const line = []; // the average each month, compared with the start: 1 is the same, 0.75 is 25% lower
+    for (let month = 0; month <= years * 12; month++) line.push(average(start + month) / average(start));
+    const separateYears = line.filter((_, month) => month > 0 && month % 12 === 0); // month 12 is the average of year 1, month 24 of year 2...
+    list.push({ from: prices[start].month, line, lowest: Math.min(...separateYears) });
+  }
+  return list;
+}
+
+// Each metal's loans, its worst one, and the % that hit a deep slump. Highest % first
+function slumps(history, years) {
+  const metals = history.map(({ commodity, prices }) => {
+    const all = loans(prices, years);
+    const worst = all.reduce((a, b) => (b.lowest < a.lowest ? b : a));
+    return { commodity, loans: all, worst, share: (all.filter((loan) => loan.lowest <= SLUMP).length / all.length) * 100 };
+  });
+  const most = Math.max(...metals.map((metal) => metal.loans.length));
+  for (const metal of metals) metal.fullHistory = metal.loans.length === most; // not iron ore, which starts later
+  return metals.sort((a, b) => b.share - a.share);
+}
+
+function slumpTitle(metals) {
+  const top = metals.find((metal) => metal.fullHistory);
+  return `Deep slumps hit ${top.share.toFixed(0)}% of ${top.commodity} loans`;
+}
 
 
 // ---------- Putting them on the page ----------
@@ -365,6 +397,30 @@ function showPrices(commodity) {
   fill("prices-note", svg.dataset.note);
 }
 
+// Draws one small chart per metal. Each is 1 wide per month and 100 tall, then stretched to fit the page
+function showSlumps(years) {
+  for (const button of document.querySelectorAll("#slump-years button")) button.setAttribute("aria-pressed", button.value === String(years));
+  const metals = slumps(HISTORY, years);
+  const scale = logScale(metals.flatMap((metal) => metal.loans.flatMap((loan) => [Math.min(...loan.line), Math.max(...loan.line)]))); // one scale for every chart
+  const height = (times) => (100 - scale(times)).toFixed(1); // 0 is the top
+  const draw = (name, loan) => `<path class="${name}" d="M${loan.line.map((times, month) => `${month} ${height(times)}`).join("L")}"/>`;
+  const across = (name, times) => `<path class="${name}" d="M0 ${height(times)}H${years * 12}"/>`;
+
+  fill("slumps-title", slumpTitle(metals));
+  fill("slumps-note", `Each line is a loan that could have started in a past month. It follows the metal's real average price for the next ${years} years.`);
+  fill("slumps", metals.map((metal) => {
+    const safe = metal.loans.filter((loan) => loan.lowest > SLUMP);
+    const hit = metal.loans.filter((loan) => loan.lowest <= SLUMP);
+    const share = `${metal.share.toFixed(0)}%`;
+    const since = metal.fullHistory ? "" : `<small>since ${metal.loans[0].from.slice(0, 4)}</small>`;
+    const label = `${capitalise(metal.commodity)}: ${share} of loans hit a deep slump. The worst started in ${monthName(metal.worst.from)}, and its lowest year was ${((1 - metal.worst.lowest) * 100).toFixed(0)}% below the start`;
+    return `<li><h3>${capitalise(metal.commodity)} ${share} ${since}</h3>
+      <svg viewBox="0 0 ${years * 12} 100" preserveAspectRatio="none" role="img" aria-label="${label}" style="--metal: ${COLOURS[metal.commodity]}">
+      ${safe.map((loan) => draw("safe", loan)).join("")}${hit.map((loan) => draw("hit", loan)).join("")}${across("start", 1)}${across("limit", SLUMP)}${draw("worst", metal.worst)}</svg>
+      <p><span>Start</span><span>${years} years</span></p></li>`;
+  }).join(""));
+}
+
 function showCommodity(commodity) {
   for (const button of document.querySelectorAll("#commodities button")) button.setAttribute("aria-pressed", button.value === commodity);
   showBubbles(commodity);
@@ -431,9 +487,14 @@ function start() {
     strips.addEventListener(action, (event) => fill("prices-note", event.target.closest("[data-note]").dataset.note));
   }
   for (const action of ["mouseleave", "focusout"]) strips.addEventListener(action, () => fill("prices-note", strips.dataset.note));
+  document.getElementById("slump-years").addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (button) showSlumps(Number(button.value));
+  });
   showCompany(company.value); // .value, because a browser can remember the last pick after a refresh
   drawBubbles();
   drawPrices();
+  showSlumps(5);
   showCommodity("all");
   showRanking();
 }

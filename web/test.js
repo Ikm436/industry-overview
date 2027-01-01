@@ -99,6 +99,35 @@ const strips = run("priceStrips(PRICES)");
 assert.equal(strips.length, run("MARKETS").length);
 for (const place of run("priceStrips(PRICES).flatMap((strip) => [...strip.times, strip.bad, 1, 2]).map(priceScale(priceStrips(PRICES)))")) assert.ok(place > 0 && place < 100); // nothing falls off the chart
 
+// Deep slumps. One loan from made-up prices: a year at 100, then the two years after it
+const year = (...halves) => halves.flatMap((price) => Array(6).fill(price)); // two half-years
+const loan = (...prices) => run(`loans(${JSON.stringify(prices.map((price, i) => ({ month: `month ${i}`, price })))}, 2)`);
+const [only, ...others] = loan(...year(100, 100), ...year(70, 70), ...year(120, 120));
+assert.equal(others.length, 0); // 12 months before and 24 after leaves room for one start
+assert.deepEqual([only.from, only.line.length, only.line[0], only.line[12], only.line[24], only.lowest], ["month 11", 25, 1, 0.7, 1.2, 0.7]);
+assert.equal(loan(...year(100, 100), ...year(75, 75), ...year(100, 100))[0].lowest, run("SLUMP")); // exactly 25% down counts
+const split = loan(...year(100, 100), ...year(100, 60), ...year(60, 100))[0]; // a bad 12 months, but split across two years
+assert.deepEqual([split.line[18], split.lowest], [0.6, 0.8]); // neither year averages 25% down, so it isn't a deep slump
+assert.equal(loan(...year(100, 100), ...year(100, 100), ...year(100)).length, 0); // not enough months after
+
+for (const metal of run("HISTORY")) {
+  assert.equal(metal.prices[0].month, metal.commodity === "iron ore" ? "2008-12" : "1990-01");
+  for (const [i, row] of metal.prices.entries()) {
+    const [first, now] = [metal.prices[0], row].map(({ month }) => Number(month.slice(0, 4)) * 12 + Number(month.slice(5)));
+    assert.ok(row.price > 0 && now === first + i, `${metal.commodity} ${row.month}`);
+  }
+  assert.deepEqual(metal.prices.slice(-120), run("PRICES").find((row) => row.commodity === metal.commodity).prices); // the strips and the slumps agree
+}
+const expected = { "iron ore": 49, nickel: 45, copper: 32, zinc: 23, aluminium: 17, gold: 15, silver: 12 }; // worked out separately, for 5 years
+const five = run("slumps(HISTORY, 5)");
+assert.deepEqual(five.map((metal) => metal.commodity), Object.keys(expected)); // highest first
+for (const metal of five) {
+  assert.ok(Math.abs(metal.share - expected[metal.commodity]) <= 2, `${metal.commodity}: ${metal.share}%`);
+  assert.equal(metal.fullHistory, metal.commodity !== "iron ore");
+}
+assert.equal(run("slumpTitle(slumps(HISTORY, 5))"), "Deep slumps hit 45% of nickel loans"); // iron ore is higher, but its history is shorter
+assert.ok(run("slumps(HISTORY, 3)").every((metal, i, all) => metal.loans[0].line.length === 37 && (i === 0 || metal.share <= all[i - 1].share)));
+
 // Every name app.js fills in is on the page
 const html = fs.readFileSync(`${__dirname}/index.html`, "utf8");
 const names = [...fs.readFileSync(`${__dirname}/app.js`, "utf8").matchAll(/fill\("([^"]+)"/g)].map((match) => match[1]);
