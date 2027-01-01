@@ -4666,6 +4666,16 @@ const SALES = [
   }
 ];
 
+// Money paid up front for metal a miner hasn't produced yet, in millions. It's counted in operating_cash_flow
+const UP_FRONT = [
+  {
+    "ticker": "FM",
+    "year": 2025,
+    "value": 1000,
+    "metal": "gold"
+  }
+];
+
 // What each miner owes and when, in its newest year. A value of null means it isn't published
 const DEBT_DUE = [
   {

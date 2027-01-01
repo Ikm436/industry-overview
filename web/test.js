@@ -346,16 +346,16 @@ assert.ok(run("hill(RUNS.copper.lowest)").every((size) => size >= 0 && size <= 1
 const pricedLoan = (after) => run(`pricedLoans(${JSON.stringify([...Array(119).fill(100), 200, ...Array(60).fill(after)].map((price, i) => ({ month: `month ${i}`, price })))})`);
 assert.equal(pricedLoan(150).length, 61); // the first month with 120 months behind it, counting itself, and every one after
 assert.ok(Math.abs(pricedLoan(150)[0].ratio - 200 / (12100 / 120)) < 1e-9);
-assert.deepEqual([150, 151].map((after) => pricedLoan(after)[0].slump), [true, false]); // exactly 25% below the price that month counts
+assert.deepEqual([81, 82].map((after) => pricedLoan(after)[0].slump), [true, false]); // the start is the 12-month average, 108.3, so a slump is 81.25 or less
 assert.ok(pricedLoan(150).slice(1).every((row) => row.slump === null)); // five years aren't over yet
 // Then the real ones, worked out separately
 const counted = (metal, from, to) => run(`[countLoans("${metal}", ${from}, ${to})].map(({ hit, all }) => hit + " of " + all)`)[0];
-assert.deepEqual([counted("all", 1.5, "Infinity"), counted("all", 1, 1.5), counted("all", 0, 1)], ["186 of 387", "109 of 597", "47 of 637"]);
+assert.deepEqual([counted("all", 1.5, "Infinity"), counted("all", 1, 1.5), counted("all", 0, 1)], ["150 of 387", "125 of 597", "76 of 637"]);
 assert.deepEqual(["gold", "copper", "silver", "iron ore", "aluminium", "nickel", "zinc"].map((metal) => counted(metal, 1.5, "Infinity")),
-  ["20 of 90", "39 of 79", "33 of 85", "9 of 9", "24 of 28", "29 of 58", "32 of 38"]);
+  ["18 of 90", "31 of 79", "28 of 85", "5 of 9", "19 of 28", "25 of 58", "24 of 38"]);
 assert.deepEqual(run("Object.fromEntries(LOANS.map(({ commodity, months }) => [commodity, months[months.length - 1].ratio.toFixed(2)]))"),
   { gold: "1.80", copper: "1.57", "iron ore": "0.86", aluminium: "1.33", nickel: "0.95", zinc: "1.29", silver: "1.74" });
-assert.equal(run('loanTitle("all")'), "48% of loans made at high prices met a deep slump, against 7% at low prices");
+assert.equal(run('loanTitle("all")'), "39% of loans made at high prices met a deep slump, against 12% at low prices");
 
 // Mine spending cover. Champion by hand: (435.931 - 20% of 1769.731) / 395.427 = 0.207
 assert.ok(Math.abs(run('spendingCover("CIA", 20)') - 0.207) < 0.001);
@@ -364,6 +364,11 @@ assert.deepEqual([0, 10, 20, 30, 40].map((fall) => shortOf(fall).length), [2, 7,
 assert.deepEqual(shortOf(0).sort(), ["29M", "ANTO"]);
 assert.ok(run("Object.keys(COMPANIES)").every((ticker) => run(`["capex", "operating_cash_flow"].map((metric) => get("${ticker}", metric, latestYear("${ticker}")))`).every((value) => value > 0))); // nobody is missing a figure
 assert.deepEqual([0, 20].map((fall) => run(`spendingTitle(${fall}, "all")`)), ["If prices don't fall, 2 of 25 miners can't cover their mine spending", "If prices fall 20%, 14 of 25 miners can't cover their mine spending"]);
+assert.deepEqual(run("UP_FRONT.map(upFrontNote)"), ["First Quantum's cash includes US$1bn paid up front for future gold. Without it, its cover today is 0.95x, not 1.84x."]);
+assert.ok(Math.abs(run('spendingCover("FM", 0)') - 2082 / 1134) < 1e-9); // its dot stays on the reported figure
+// The tickers beside the red rings: below the ring, below the one before it if they would touch, and to the right if there's no space below
+const named = run('ringNames([["AAA", 50, 100], ["BBB", 62, 102], ["CCC", 200, 195]].map(([ticker, x, end]) => ({ ticker, x, end, trouble: true })), 200)');
+assert.deepEqual(named.map((name) => [name.y, name.aside === true]), [[113, false], [126, false], [195, true]]);
 
 // How much debt is safe
 const safeAt50 = Object.fromEntries(run("MARKETS.map((market) => [market.commodity, safeDebt(market.commodity, 50)])"));

@@ -14,6 +14,7 @@ DEBT_DUE = ["debt_due_1y", "debt_due_1_to_5y", "debt_due_after_5y", "cash", "und
 LENDING_TERMS = Path(mining_data.__file__).with_name("lending_terms.csv")  # lending_terms() gives the text, but only the file has its date and notes
 MILLIONS = {"million": 1, "thousand": 1 / 1000}  # customer locations come in the unit each company reports in, but revenue is always in millions
 SOLD = re.compile(r"sold (?:on )?(\d{1,2} \w+ \d{4})")  # finds "sold on 1 December 2025" in the notes
+UP_FRONT = re.compile(r"Includes (\d+) paid up front by .+? for future (\w+)")  # finds "Includes 1000 paid up front by Royal Gold for future gold" in the notes
 OUTPUT = Path(__file__).with_name("data.js")
 
 
@@ -44,6 +45,10 @@ def build(today):
             "value": row["std_value"], "unit": row["std_unit"], "warning": row["ratio_warning"],
         })
         for row in rows
+    ]
+    up_front = [
+        {"ticker": row["ticker"], "year": row["fiscal_year"], "value": int(found[1]) * MILLIONS[row["unit"]], "metal": found[2]}
+        for row in rows if row["metric"] == "operating_cash_flow" and (found := UP_FRONT.search(row["notes"]))
     ]
     descriptions, locations, places, limits = {}, {}, {}, []
     for ticker in sorted({row["ticker"] for row in rows}):
@@ -87,6 +92,8 @@ def build(today):
         "const COSTS = [\n" + ",\n".join(costs) + "\n];\n"
         "\n// When a miner last sold a mine, if the notes give a date\n"
         f"const SALES = {json.dumps(sold, indent=2)};\n"
+        "\n// Money paid up front for metal a miner hasn't produced yet, in millions. It's counted in operating_cash_flow\n"
+        f"const UP_FRONT = {json.dumps(up_front, indent=2)};\n"
         "\n// What each miner owes and when, in its newest year. A value of null means it isn't published\n"
         f"const DEBT_DUE = {json.dumps(debt_due(), indent=2, ensure_ascii=False)};\n"
         "\n// The day this file was made. It decides which lenders' limits still count\n"

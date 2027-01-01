@@ -202,6 +202,7 @@ body[data-page="industry"] {
 .plot { display: block; width: calc(100% - 34px); margin-left: 34px; overflow: visible; outline: none; }
 #loans { width: calc(100% - 34px - 118px); } /* the names hang out to the right */
 #safe { width: calc(100% - 34px - 90px); }
+#spending { width: calc(100% - 34px - 32px); } /* space for a ticker beside the last stick */
 .plot svg { overflow: visible; }
 .plot path { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
 .plot text { stroke: var(--page); stroke-width: 4px; paint-order: stroke; }
@@ -224,6 +225,9 @@ body[data-page="industry"] {
 .stick .after { fill: var(--metal); }
 .stick path { stroke-width: 2px; }
 .stick.trouble .after { stroke: var(--red); }
+#industry-page .stick text { fill: var(--text); font-size: 13px; font-weight: 500; }
+.stick .to-name { stroke: var(--text); stroke-width: 1px; }
+#spending-up-front { margin-top: 16px; }
 .arrow-key { border-radius: 0; background: var(--grey1); clip-path: polygon(50% 10%, 100% 90%, 0 90%); }
 #safe svg > path { stroke: var(--metal); stroke-width: 2.5px; }
 #safe circle { fill: var(--page); stroke: var(--metal); stroke-width: 2.5px; }

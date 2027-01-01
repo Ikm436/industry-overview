@@ -234,17 +234,14 @@ function slumpTitle(metals, years, commodity = "all") {
 
 const HIGH = 1.5; // times its ten-year average. A loan made at this or more was made at a high price
 
-// Every month with ten years of prices behind it: the price against that ten-year average, and whether a 5-year loan made then met a deep slump.
-// slump is null if the 5 years aren't over. Here a loan starts from that one month's price, not from a 12-month average like the chart above
+// Every month with ten years of prices behind it: the price against that ten-year average, and whether the 5-year loan made then met a deep slump.
+// The loans are the same ones as in the deep slumps chart. slump is null if the 5 years aren't over
 function pricedLoans(prices) {
-  const list = [];
-  for (let i = 119; i < prices.length; i++) {
-    const { month, price } = prices[i];
-    const years = [1, 2, 3, 4, 5].map((year) => i + year * 12); // the last month of each year
-    const slump = years[4] < prices.length ? years.some((end) => averageTo(prices, end, 12) <= price * SLUMP) : null;
-    list.push({ month, ratio: price / averageTo(prices, i, 120), slump });
-  }
-  return list;
+  const made = loans(prices, 5);
+  return prices.slice(119).map(({ month, price }, i) => {
+    const loan = made.find((row) => row.from === month);
+    return { month, ratio: price / averageTo(prices, i + 119, 120), slump: loan ? loan.lowest <= SLUMP : null };
+  });
 }
 
 const LOANS = HISTORY.map(({ commodity, prices }) => ({ commodity, months: pricedLoans(prices) }));
@@ -256,7 +253,7 @@ function countLoans(commodity, from, to) {
   return { all: made.length, hit: made.filter((row) => row.slump).length };
 }
 
-// "48% of loans made at high prices met a deep slump, against 7% at low prices"
+// "39% of loans made at high prices met a deep slump, against 12% at low prices"
 function loanTitle(commodity) {
   const high = countLoans(commodity, HIGH, Infinity);
   const low = countLoans(commodity, 0, 1);
@@ -520,6 +517,13 @@ function fallToLine(ticker) {
 function spendingCover(ticker, fall) {
   const year = latestYear(ticker);
   return (get(ticker, "operating_cash_flow", year) - (fall / 100) * get(ticker, "revenue", year)) / get(ticker, "capex", year);
+}
+
+// "First Quantum's cash includes US$1bn paid up front for future gold. Without it, its cover today is 0.95x, not 1.84x."
+function upFrontNote({ ticker, year, value, metal }) {
+  const cash = get(ticker, "operating_cash_flow", year);
+  const cover = (money) => `${(money / get(ticker, "capex", year)).toFixed(2)}x`;
+  return `${COMPANIES[ticker].replace(" Minerals", "")}'s cash includes US$${value / 1000}bn paid up front for future ${metal}. Without it, its cover today is ${cover(cash - value)}, not ${cover(cash)}.`;
 }
 
 // "If prices fall 20%, 14 of 25 miners can't cover their mine spending"
@@ -1297,6 +1301,20 @@ function describeLoan(event) {
 
 const [MOST_SPENDING, LEAST_SPENDING] = [4, -2]; // the chart stops here, and an arrow marks anything further
 
+// Where each red ring's ticker goes: below it and to the left, where the sticks before it have already ended. Lower if something is in the way.
+// If that runs off the bottom, it goes to the right of the chart (aside). Sticks run from left to right, and everything is in pixels
+function ringNames(sticks, tall) {
+  const names = [];
+  for (const { ticker, x, end, trouble } of sticks) {
+    if (!trouble) continue;
+    const left = x + 6 - ticker.length * 9; // about as far as the word reaches
+    const above = [...sticks.filter((stick) => stick.x > left && stick.x <= x).map((stick) => stick.end), ...names.filter((name) => name.x + 8 > left).map((name) => name.y)];
+    names.push({ ticker, x, end, y: Math.max(...above) + 13 });
+  }
+  names.filter((name) => name.y > tall).reverse().forEach((name, i) => Object.assign(name, { aside: true, y: tall - 5 - i * 13 }));
+  return names;
+}
+
 // One stick per miner, from its cover today to its cover after the slider's price fall
 function drawSpending() {
   const fall = sliderFall();
@@ -1313,13 +1331,20 @@ function drawSpending() {
     if (cover < LEAST_SPENDING) return `<path class="${name}" d="M-5 ${tall - 9}L0 ${tall - 1}L5 ${tall - 9}Z"/>`; // and down
     return `<circle class="${name}" cy="${y(cover)}" r="5"/>`;
   };
+  const width = document.getElementById("spending").clientWidth; // 0 if the Industry page is hidden
+  const place = (i) => ((i + 0.5) / rows.length) * width;
+  const names = ringNames(rows.map(({ ticker, after }, i) => ({ ticker, x: place(i), end: Math.min(y(after), tall - 5), trouble: afterFall(ticker, fall).trouble })), tall);
+  const ringName = ({ ticker, x, end, y: down, aside }) => (aside
+    ? `<path class="to-name" d="M7 ${end}L${width - x + 6} ${down}"/><text x="${width - x + 9}" y="${down + 5}">${ticker}</text>`
+    : `<path class="to-name" d="M0 ${end + 7}V${Math.max(end + 7, down - 6)}"/><text x="6" y="${down + 5}" text-anchor="end">${ticker}</text>`);
   const sticks = rows.map(({ ticker, metal, now, after }, i) => {
     const note = spendingNote(ticker, fall);
+    const name = names.find((row) => row.ticker === ticker);
     return `<svg x="${(i + 0.5) * wide}%"><g class="stick" data-ticker="${ticker}" data-note="${note}" tabindex="0" role="img" aria-label="${note.replace("<small>", ". ").replace("</small>", "")}" style="--metal: ${tint(metal)}">
-      <rect x="-9" width="18" height="${tall}"/><line y1="${y(now)}" y2="${y(after)}"/>${point("now", now)}${point("after", after)}</g></svg>`;
+      <rect x="-9" width="18" height="${tall}"/><line y1="${y(now)}" y2="${y(after)}"/>${point("now", now)}${point("after", after)}${name ? ringName(name) : ""}</g></svg>`;
   });
   let from = 0;
-  const names = groups.map((name) => {
+  const groupNames = groups.map((name) => {
     const count = rows.filter((row) => group(row) === name).length;
     const words = `<text class="middle strong" x="${(from + count / 2) * wide}%" y="${tall + 20}">${capitalise(name)}</text>${from ? `<line class="zero" x1="${from * wide}%" x2="${from * wide}%" y2="${tall}"/>` : ""}`;
     from += count;
@@ -1327,7 +1352,7 @@ function drawSpending() {
   });
   const label = (cover) => `<text x="-8" y="${y(cover) + 5}" text-anchor="end">${cover < 0 ? "−" : ""}${Math.abs(cover)}x</text>`;
   document.getElementById("spending").style.height = `${tall + 26}px`;
-  fill("spending", `<rect class="shade" y="${y(1)}" width="100%" height="${tall - y(1)}"/>${names.join("")}<line class="edge" x2="100%" y1="${y(1)}" y2="${y(1)}"/>
+  fill("spending", `<rect class="shade" y="${y(1)}" width="100%" height="${tall - y(1)}"/>${groupNames.join("")}<line class="edge" x2="100%" y1="${y(1)}" y2="${y(1)}"/>
     ${[3, 1, -1].map(label).join("")}<text x="8" y="${tall - 10}">Can't cover it</text>${sticks.join("")}`);
   fill("spending-after", fall === 0 ? "No price fall" : `Prices ${fall}% lower`);
 }
@@ -1540,7 +1565,7 @@ function showPage(name) {
     document.getElementById(`${page}-page`).hidden = page !== name;
     document.getElementById(`show-${page}`).setAttribute("aria-pressed", page === name);
   }
-  if (name === "industry") showTickers(pickedMetal()); // they need to know how wide the page is
+  if (name === "industry") showFall(); // the tickers need to know how wide the page is
   hideTip();
 }
 
@@ -1645,6 +1670,7 @@ function start() {
   drawRoom();
   drawDebtDue();
   drawCloser();
+  fill("spending-up-front", UP_FRONT.filter((row) => row.year === latestYear(row.ticker)).map(upFrontNote).join(" "));
   showCommodity("all");
   showRanking();
   for (const button of document.querySelectorAll(".more")) {
@@ -1657,7 +1683,12 @@ function start() {
     showCommodity(pickedMetal());
     for (const button of document.querySelectorAll(".more")) shorten(button, true);
   });
-  window.addEventListener("resize", () => showTickers(pickedMetal()));
+  let width = window.innerWidth;
+  window.addEventListener("resize", () => {
+    if (window.innerWidth === width) return; // on a phone, scrolling changes only the height
+    width = window.innerWidth;
+    showFall();
+  });
   startFutures();
   const links = document.querySelectorAll(".jump a");
   const seen = new IntersectionObserver((groups) => { // underlines the link of the group near the top of the screen

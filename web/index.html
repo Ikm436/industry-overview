@@ -134,7 +134,7 @@
           <div class="foot">
             <details><summary>How this works</summary>
               <p>Each line is a metal's price divided by its average over the last 120 months. Every month is a 5-year loan. At or above 1.5x is a high price, and under 1x is a low one.</p>
-              <p>A deep slump is any year of the loan that averages at least 25% below the price in the month it was made. The deep slumps chart further down starts from a 12-month average instead, so its percentages are different.</p>
+              <p>A deep slump is counted the same way as in the deep slumps chart further down: any year of the loan that averages at least 25% below the average price over the 12 months up to when it was made.</p>
               <p>Prices: World Bank, since January 1990, or December 2008 for iron ore.</p>
             </details>
           </div>
@@ -262,6 +262,7 @@
           <h3 id="spending-title"></h3>
           <p class="key3"><span><i class="cost-dot hollow"></i>Today</span> <span><i class="cost-dot"></i><span id="spending-after"></span></span> <span><i class="arrow-key"></i>Off the chart</span></p>
           <svg id="spending" class="plot" tabindex="-1" role="group" aria-label="How many times each miner's cash flow covers its mine spending"></svg>
+          <p class="under" id="spending-up-front"></p>
           <div class="foot">
             <details><summary>How this works</summary>
               <p>My estimate. Tax would also fall, and miners can delay spending, so the real gap is smaller.</p>

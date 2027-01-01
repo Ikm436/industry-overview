@@ -62,13 +62,13 @@ This is my estimate. Sales volumes and costs stay the same and every product fal
 
 ### How loans made at high prices turned out
 
-Each line is a metal's monthly price divided by its average over the last 120 months, including that month. Every month with 120 months behind it and 60 after it is one 5-year loan. At 1.5x or more the price was high (`HIGH` in `app.js`), and under 1x it was low. A loan met a deep slump if any of its five years averaged at least 25% below the price in the month it was made.
-
-The deep slumps chart uses the same 25% rule, but starts each loan from a 12-month average instead of one month's price, so the two charts' percentages can't be compared. Loans overlap, so this is a few real slumps.
+Each line is a metal's monthly price divided by its average over the last 120 months, including that month. Every month with 120 months behind it and 60 after it is one 5-year loan. At 1.5x or more the price was high (`HIGH` in `app.js`), and under 1x it was low. Whether a loan met a deep slump is counted [the same way as in the deep slumps chart](#how-the-deep-slumps-are-counted), for 5-year loans. Loans overlap, so this is a few real slumps.
 
 ### How mine spending cover works
 
-Cover = (operating cash flow - price fall x revenue) / capital expenditure, from each miner's newest year. Under 1x, it can't pay for its mine spending. The price fall is the same slider as the circles. The chart stops at 4x and -2x, and marks anything further with an arrow.
+Cover = (operating cash flow - price fall x revenue) / capital expenditure, from each miner's newest year. Under 1x, it can't pay for its mine spending. The price fall is the same slider as the circles. The chart stops at 4x and -2x, and marks anything further with an arrow. Miners in trouble at that fall have a red ring and their ticker beside it.
+
+First Quantum's newest cash flow includes US$1bn paid up front for future gold. Its dot uses the reported figure, and a line under the chart gives its cover without that money. `build_data.py` finds the amount in the notes of `mining_data`.
 
 This is my estimate. Tax would also fall, and miners can delay spending, so the real gap is smaller. Companies also differ on what they count, such as interest paid and exploration.
 
