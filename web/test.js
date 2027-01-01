@@ -44,7 +44,11 @@ for (const ticker of run("Object.keys(COMPANIES)")) {
   assert.equal(Math.round(parts.reduce((total, part) => total + part.share, 0) * 10), 1000, ticker);
   for (const part of parts) assert.ok(run("COLOURS")[part.name], `${ticker}: no colour for ${part.name}`);
 }
-for (const commodity of run("COMMODITIES")) assert.ok(run(`output("${commodity}")`).length > 0, commodity);
+assert.deepEqual(run("withoutWorldFigures()"), ["alumina", "bauxite", "energy coal", "lead", "lithium", "manganese", "molybdenum", "steelmaking coal", "uranium"]);
+for (const { commodity } of run("MARKETS")) { // each one has a button, so it needs a colour, some miners and a price row
+  assert.ok(run("COLOURS")[commodity] && run(`output("${commodity}")`).length > 0, commodity);
+  assert.ok(run("PRICES").some((metal) => metal.commodity === commodity), `no prices for ${commodity}`);
+}
 assert.deepEqual(run("[...new Set(DATA.map((row) => row.ticker))].sort()"), run("Object.keys(COMPANIES).sort()"));
 
 // The circles. Round numbers first, so the sums can be checked by hand, then the real markets

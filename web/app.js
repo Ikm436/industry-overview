@@ -6,12 +6,6 @@ const COMPANIES = {
   RIO: "Rio Tinto", RMS: "Ramelius Resources", S32: "South32", SCCO: "Southern Copper", SFR: "Sandfire Resources", VALE: "Vale",
 };
 
-// Every commodity in the research data. Most companies first
-const COMMODITIES = [
-  "copper", "gold", "iron ore", "silver", "molybdenum", "nickel", "zinc", "alumina", "aluminium",
-  "steelmaking coal", "bauxite", "energy coal", "lead", "lithium", "manganese", "uranium",
-];
-
 // One colour per commodity, so copper is always copper-coloured
 const COLOURS = {
   "copper": "#c78f58", "iron ore": "#a5523f", "steelmaking coal": "#4a7ba6", "energy coal": "#cbd5e0", "gold": "#ecd566",
@@ -137,6 +131,12 @@ function sells(ticker) {
 }
 
 const output = (commodity) => newestBy("ticker", find({ commodity, metric: "production" })).sort((a, b) => b.value - a.value);
+// What our miners produce that has no world output or price figure, so no button
+function withoutWorldFigures() {
+  const names = new Set(DATA.filter((row) => row.metric === "production").map((row) => row.commodity));
+  for (const market of MARKETS) names.delete(market.commodity);
+  return [...names].filter((name) => output(name).length > 0).sort();
+}
 const ranking = () => newestBy("ticker", find({ metric: "ebitda_margin" })).sort((a, b) => b.value - a.value);
 
 const SIZE = 8.5; // bigger number, bigger circles
@@ -294,7 +294,7 @@ function moveCamera(target) {
 // The view, headline and note for one metal, or for all of them
 function showBubbles(commodity) {
   const metals = bubbles(MARKETS);
-  const picked = metals.find((metal) => metal.commodity === commodity); // nothing for "all", or for a metal with no world figure, like lithium
+  const picked = metals.find((metal) => metal.commodity === commodity); // nothing for "all"
   const seen = picked ? [picked] : metals;
   const [x, y] = [Math.min(...seen.map((metal) => metal.x - metal.r)), Math.min(...seen.map((metal) => metal.y - metal.r))];
   const [right, bottom] = [Math.max(...seen.map((metal) => metal.x + metal.r)), Math.max(...seen.map((metal) => metal.y + metal.r))];
@@ -306,8 +306,6 @@ function showBubbles(commodity) {
     const [biggest] = picked.miners;
     title = `${COMPANIES[biggest.ticker]} leads our ${commodity} miners, at ${worldShare(biggest)} of the world's`;
     note = `${marketSum(picked)}. The grey space is everyone else.`;
-  } else if (commodity !== "all") {
-    note = `There's no world market figure for ${commodity}, so this shows the metals that have one.`;
   }
   fill("bubbles-title", title);
   fill("bubbles-month", `World output × ${monthName(MARKETS[0].price_month)} price`);
@@ -355,7 +353,7 @@ function drawPrices() {
   fill("prices-months", `To ${monthName(strips[0].newest.month)}`);
 }
 
-// Highlights the picked metal's row and fades the others. "All", or a metal with no row, leaves them all as they are
+// Highlights the picked metal's row and fades the others. "All" leaves them all as they are
 function showPrices(commodity) {
   const svg = document.getElementById("strips");
   const picked = svg.querySelector(`[data-strip="${commodity}"]`);
@@ -380,7 +378,7 @@ function showCommodity(commodity) {
     return;
   }
   const rows = output(commodity);
-  const colour = COLOURS[commodity] || OTHER_COLOUR;
+  const colour = COLOURS[commodity];
   fill("commodity-name", capitalise(commodity));
   fill("commodity-headline", `${rows.length} of ${Object.keys(COMPANIES).length} companies report output`);
   fill("output-title", `Output by company, ${rows[0].unit}, newest year`);
@@ -403,7 +401,8 @@ function start() {
   const company = document.getElementById("company");
   const commodities = document.getElementById("commodities");
   fill("company", Object.keys(COMPANIES).map((ticker) => `<option value="${ticker}">${COMPANIES[ticker]}</option>`).join(""));
-  fill("commodities", `<button value="all">All</button>` + COMMODITIES.map((name) => `<button value="${name}"><i style="background: ${COLOURS[name] || OTHER_COLOUR}"></i>${capitalise(name)}</button>`).join(""));
+  fill("commodities", `<button value="all">All</button>` + MARKETS.map(({ commodity }) => `<button value="${commodity}"><i style="background: ${COLOURS[commodity]}"></i>${capitalise(commodity)}</button>`).join(""));
+  fill("commodities-note", `Our miners also produce ${withoutWorldFigures().join(", ")}. They aren't shown here because we don't have world output and prices for them yet.`);
   company.addEventListener("change", () => showCompany(company.value));
   commodities.addEventListener("click", (event) => {
     const button = event.target.closest("button"); // nothing if the click landed between two buttons

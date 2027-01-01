@@ -89,6 +89,8 @@ i { flex: none; display: inline-block; width: 12px; height: 12px; border-radius:
 .chips button:hover { background: #262528; }
 .chips button[aria-pressed="true"] { border-color: var(--text); background: var(--text); color: var(--page); }
 .chips i { border-radius: 50%; }
+#commodities { margin-bottom: 12px; }
+#commodities-note { margin: 0 0 20px; font-size: 15px; }
 #commodity-name { margin: 0; font-size: 24px; }
 #bubbles { display: block; width: 100%; }
 #bubbles-note { min-height: 48px; margin: 16px 0 8px; } /* room for two lines, so the page doesn't jump */
