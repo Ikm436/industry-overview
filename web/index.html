@@ -65,26 +65,92 @@
 
   <main id="industry-page" hidden>
     <header>
-      <h1 id="bubbles-title"></h1>
+      <h1 id="closer-title"></h1>
       <div class="chips" id="commodities" role="group" aria-label="Commodity"></div>
       <p class="muted" id="commodities-note"></p>
     </header>
+
+    <h2 class="group">Who needs a closer look?</h2>
+    <section>
+      <p class="muted">A closer look means any red, or two ambers. One amber is one to watch. These are my cut-offs, not a bank policy.</p>
+      <table class="closer">
+        <thead><tr id="closer-tests"></tr></thead>
+        <tbody id="closer"></tbody>
+      </table>
+      <p id="closer-note"></p>
+      <small id="closer-rest"></small>
+    </section>
+
+    <h2 class="group">Can they carry the debt?</h2>
     <div class="grid">
       <section>
-        <h2>World markets <small id="bubbles-month"></small></h2>
-        <svg id="bubbles" role="img"></svg>
-        <p class="muted" id="bubbles-note"></p>
-        <small><span id="copper-note">BHP counts all of the Escondida copper mine, and Rio Tinto counts its 30% too, so that part of copper shows twice. </span>World output is for 2025, from the US Geological Survey. Prices are from the World Bank.</small>
+        <h2><span id="debt-title"></span> <small>Five years of debt</small></h2>
+        <p class="muted">Net debt divided by EBITDA. A gap is a year when EBITDA was zero or negative, so there was no ratio.</p>
+        <p class="legend keys"><span><i class="hit-key"></i><span id="over-key"></span></span> <span><i class="safe-key"></i>Never did</span> <span><i class="hollow-key"></i>EBITDA covers part of a year</span></p>
+        <!-- tabindex="-1" so the Tab key goes to each miner, not to the whole chart first -->
+        <svg id="debt" tabindex="-1" role="group" aria-label="Net debt divided by EBITDA for each miner"></svg>
+        <p class="debt-note" id="debt-note"></p>
       </section>
-      <section class="prices">
-        <h2><span id="prices-title"></span> <small id="prices-months"></small></h2>
-        <p class="legend"><span><i class="ten-years"></i>Ten years</span> <span><i class="newest-month"></i>Newest month</span> <span><i class="bad-price"></i>Bad price</span></p>
-        <!-- tabindex="-1" so the Tab key goes to each row, not to the whole chart first -->
-        <svg id="strips" tabindex="-1" role="group" aria-label="Metal prices compared with their mid-cycle prices"></svg>
-        <p id="prices-note"></p>
-        <small><a href="https://www.worldbank.org/en/research/commodity-markets">World Bank</a> prices (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), divided by Fitch's mid-cycle prices. Bad prices are my own stress test.</small>
+      <section>
+        <h2>Room before the limit <small>My estimate</small></h2>
+        <p class="muted">How far EBITDA could fall before each miner reaches the lowest limit its lenders have set, now or later.</p>
+        <p class="legend keys"><span><i class="hit-key"></i>Newest ratio</span> <span><i class="limit-mark"></i>Limit now</span> <span><i class="later-mark"></i>Limit that starts later</span></p>
+        <ul id="room"></ul>
+        <small>Lenders use their own definitions, so their ratios can differ from mine. Vale's uses total debt, because its limit does. Evolution doesn't define its ratio, so I assumed it means net debt / EBITDA. <span id="room-date"></span></small>
+        <p class="debt-note" id="room-note"></p>
       </section>
     </div>
+
+    <h2 class="group">Can they pay what's due?</h2>
+    <div class="grid">
+      <section>
+        <h2><span id="cover-title"></span> <small>When debt falls due</small></h2>
+        <p class="muted">Cash and undrawn bank loans, against the debt due within a year. Bars stop at 5x.</p>
+        <p class="legend keys"><span><i class="first-key"></i>Cash</span> <span><i class="second-key"></i>Undrawn bank loans</span> <span><i class="limit-mark"></i>Debt due, always 100</span></p>
+        <p class="muted">Some miners include future interest in their debt and others only the loan amount, so the two types aren't exactly comparable. Leases are left out. "Changed since" means there is newer refinancing news, which the bars don't include.</p>
+        <ul class="due" id="cover"></ul>
+        <button class="more" data-list="cover"></button>
+        <p class="muted" id="cover-none"></p>
+        <p class="cost-note" id="cover-note"></p>
+      </section>
+      <section>
+        <h2>When it all falls due</h2>
+        <p class="muted">Each bar is all of one miner's debt. The totals are in different currencies, so don't compare them.</p>
+        <p class="legend keys"><span><i class="first-key"></i>Within 1 year</span> <span><i class="second-key"></i>1 to 5 years</span> <span><i class="third-key"></i>After 5 years</span></p>
+        <ul class="due" id="due"></ul>
+        <button class="more" data-list="due"></button>
+        <p class="muted" id="due-none"></p>
+        <p class="cost-note" id="due-note"></p>
+      </section>
+    </div>
+
+    <h2 class="group">What if prices fall?</h2>
+    <section>
+      <h2><span id="costs-title"></span> <small>Costs against price</small></h2>
+      <p class="muted">Room is how far the price could fall before it only covers the cost.</p>
+      <p class="legend keys"><span><i class="cost-dot"></i>Full cost</span> <span><i class="cost-dot hollow"></i>Part of the cost</span> <span><i class="cost-room"></i>Room</span> <span><i class="price-mark"></i>Price, always 100</span></p>
+      <p class="muted">Hollow dots leave out some costs, so the real room is smaller. Only compare rows with the same cost type.</p>
+      <div id="costs"></div>
+      <button class="more" data-list="costs"></button>
+      <p id="costs-none"></p>
+      <p class="muted" id="costs-older"></p>
+      <p class="cost-note" id="costs-note"></p>
+    </section>
+    <section>
+      <h2>Is the room growing or shrinking?</h2>
+      <p class="muted">Room each year, one line per miner. It can go below 0%, or above 100% when by-product sales more than cover the cost.</p>
+      <ul id="trends"></ul>
+      <p id="trends-none"></p>
+      <p class="cost-note" id="trends-note"></p>
+    </section>
+    <section class="prices">
+      <h2><span id="prices-title"></span> <small id="prices-months"></small></h2>
+      <p class="legend"><span><i class="ten-years"></i>Ten years</span> <span><i class="newest-month"></i>Newest month</span> <span><i class="bad-price"></i>Bad price</span></p>
+      <!-- tabindex="-1" so the Tab key goes to each row, not to the whole chart first -->
+      <svg id="strips" tabindex="-1" role="group" aria-label="Metal prices compared with their mid-cycle prices"></svg>
+      <p id="prices-note"></p>
+      <small><a href="https://www.worldbank.org/en/research/commodity-markets">World Bank</a> prices (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), divided by Fitch's mid-cycle prices. Bad prices are my own stress test.</small>
+    </section>
     <section class="slumps">
       <header>
         <h2 id="slumps-title"></h2>
@@ -95,72 +161,33 @@
       <ul id="slumps"></ul>
       <small>A deep slump is a year that averages at least 25% below the start. Loans that start close together overlap, so these are few real slumps, not a chance of one. Prices: World Bank, since January 1990.</small>
     </section>
-    <div class="grid">
-      <section>
-        <h2><span id="debt-title"></span> <small>Five years of debt</small></h2>
-        <p class="muted">Net debt divided by EBITDA. A gap is a year when EBITDA was zero or negative, so there was no ratio.</p>
-        <p class="legend keys"><span><i class="hit-key"></i>Went over 3x</span> <span><i class="safe-key"></i>Never did</span> <span><i class="hollow-key"></i>EBITDA covers part of a year</span></p>
-        <!-- tabindex="-1" so the Tab key goes to each miner, not to the whole chart first -->
-        <svg id="debt" tabindex="-1" role="group" aria-label="Net debt divided by EBITDA for each miner"></svg>
-        <p class="debt-note" id="debt-note"></p>
+
+    <h2 class="group">Background</h2>
+    <div class="grid" id="background">
+      <section class="circles">
+        <h2><span id="bubbles-title"></span> <small id="bubbles-month"></small></h2>
+        <svg id="bubbles" role="img"></svg>
+        <div>
+          <p class="muted" id="bubbles-note"></p>
+          <small><span id="copper-note">BHP counts all of the Escondida copper mine, and Rio Tinto counts its 30% too, so that part of copper shows twice. </span>World output is for 2025, from the US Geological Survey. Prices are from the World Bank.</small>
+        </div>
       </section>
-      <section>
-        <h2>Room before the limit <small>My estimate</small></h2>
-        <p class="muted">How far EBITDA could fall before each miner reaches its lenders' limit.</p>
-        <p class="legend keys"><span><i class="hit-key"></i>Newest ratio</span> <span><i class="limit-mark"></i>Limit</span> <span><i class="later-mark"></i>Later, lower limit</span></p>
-        <ul id="room"></ul>
-        <small>Lenders use their own definitions, so their ratios can differ from mine. Vale's uses total debt, because its limit does. Evolution doesn't define its ratio, so I assumed it means net debt / EBITDA. <span id="room-date"></span></small>
-        <p class="debt-note" id="room-note"></p>
-      </section>
-      <section>
-        <h2><span id="costs-title"></span> <small>Costs against price</small></h2>
-        <p id="costs-sold"></p>
-        <p class="muted">Room is how far the price could fall before it only covers the cost.</p>
-        <p class="legend keys"><span><i class="cost-dot"></i>Full cost</span> <span><i class="cost-dot hollow"></i>Part of the cost</span> <span><i class="cost-room"></i>Room</span> <span><i class="price-mark"></i>Price, always 100</span></p>
-        <p class="muted">Hollow dots leave out some costs, so the real room is smaller. Only compare rows with the same cost type.</p>
-        <div id="costs"></div>
-        <p id="costs-none"></p>
-        <p class="muted" id="costs-older"></p>
-        <p class="cost-note" id="costs-note"></p>
-      </section>
-      <section>
-        <h2>Is the room growing or shrinking?</h2>
-        <p class="muted">Room each year, one line per miner. It can go below 0%, or above 100% when by-product sales more than cover the cost.</p>
-        <ul id="trends"></ul>
-        <p id="trends-none"></p>
-        <p class="cost-note" id="trends-note"></p>
-      </section>
-      <section>
-        <h2><span id="cover-title"></span> <small>When debt falls due</small></h2>
-        <p class="muted">Cash and undrawn bank loans, against the debt due within a year. Bars stop at 5x.</p>
-        <p class="legend keys"><span><i class="first-key"></i>Cash</span> <span><i class="second-key"></i>Undrawn bank loans</span> <span><i class="limit-mark"></i>Debt due, always 100</span></p>
-        <p class="muted">Some miners include future interest in their debt and others only the loan amount, so the two types aren't exactly comparable. Leases are left out. "Changed since" means there is newer refinancing news, which the bars don't include.</p>
-        <ul class="due" id="cover"></ul>
-        <p class="muted" id="cover-none"></p>
-        <p class="cost-note" id="cover-note"></p>
-      </section>
-      <section>
-        <h2>When it all falls due</h2>
-        <p class="muted">Each bar is all of one miner's debt. The totals are in different currencies, so don't compare them.</p>
-        <p class="legend keys"><span><i class="first-key"></i>Within 1 year</span> <span><i class="second-key"></i>1 to 5 years</span> <span><i class="third-key"></i>After 5 years</span></p>
-        <ul class="due" id="due"></ul>
-        <p class="muted" id="due-none"></p>
-        <p class="cost-note" id="due-note"></p>
-      </section>
-      <section>
+      <section id="one-metal">
         <h2 id="commodity-name"></h2>
         <p class="muted" id="commodity-headline"></p>
         <h3 id="output-title"></h3>
         <ul class="output" id="output"></ul>
       </section>
-      <section>
-        <h2>EBITDA margin <small>Newest year, best first</small></h2>
+    </div>
+    <section>
+      <details>
+        <summary>EBITDA margin <small>Newest year, best first</small></summary>
         <table>
           <thead><tr><th>Company</th><th class="number">Year</th><th class="number">Margin</th></tr></thead>
           <tbody id="ranking"></tbody>
         </table>
-      </section>
-    </div>
+      </details>
+    </section>
   </main>
 
   <script src="data.js"></script>

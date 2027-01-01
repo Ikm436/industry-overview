@@ -1,3 +1,11 @@
+// My cut-offs, not a bank policy. Change them here and the page follows
+const CUT_OFFS = {
+  debt: { red: 3, amber: 1.5 }, // net debt / EBITDA, over this. Amber too if it went over the red one in any year
+  room: { red: 25, amber: 50 }, // % EBITDA could fall before the lenders' limit, under this
+  cover: { red: 1.5, amber: 2.5 }, // times cash and undrawn loans cover the next year's debt, under this
+  price: { red: 25, fall: 20 }, // % the price could fall, under this. Amber if that fell by this many points since the first year
+};
+
 // The research data has tickers only, so names are set here
 const COMPANIES = {
   "29M": "29Metals", ABX: "Barrick Mining", AEM: "Agnico Eagle Mines", AIS: "Aeris Resources", ANTO: "Antofagasta", BHP: "BHP", CIA: "Champion Iron",
@@ -206,12 +214,12 @@ function slumps(history, years) {
   return metals.sort((a, b) => b.share - a.share);
 }
 
-function slumpTitle(metals) {
-  const top = metals.find((metal) => metal.fullHistory);
-  return `Deep slumps hit ${top.share.toFixed(0)}% of ${top.commodity} loans`;
+// "Deep slumps hit 49% of 5-year iron ore loans and 45% of nickel loans"
+function slumpTitle([first, second], years) {
+  return `Deep slumps hit ${first.share.toFixed(0)}% of ${years}-year ${first.commodity} loans and ${second.share.toFixed(0)}% of ${second.commodity} loans`;
 }
 
-const GUIDE = 3; // my guide for a lot of debt, not a policy
+const GUIDE = CUT_OFFS.debt.red;
 const DEBT = "net_debt_calculated_to_ebitda";
 
 // Each miner's five years of net debt / EBITDA. over is true if any year was above 3x
@@ -226,16 +234,15 @@ const debtTitle = (lines) => `${lines.filter((line) => line.over).length} of ${l
 const partOfYear = (row) => row.warning.includes("part of the year"); // EBITDA has only some months of a mine it bought or sold
 const mainMetal = (ticker) => revenueSplit(ticker).parts[0].name;
 
-// The limit that applies on a date, and the unclear or lower ones after it. Nothing if the miner has no limit
+// The lowest limit that applies on a date or later. Nothing if there isn't one to compare with
 function limitOn(ticker, date) {
   const rows = LIMITS.filter((row) => row.ticker === ticker); // oldest first
-  const now = rows.filter((row) => row.applies_from <= date).pop();
-  if (!now) return undefined;
-  const later = rows.filter((row) => row.applies_from > date && (row.limit === null || now.limit === null || row.limit < now.limit));
-  return { ...now, later };
+  const started = rows.filter((row) => row.applies_from <= date).length;
+  const current = rows.slice(Math.max(started - 1, 0)); // a newer limit replaces the one before it
+  return current.filter((row) => row.limit !== null && row.status !== "waived").sort((a, b) => a.limit - b.limit)[0];
 }
 
-// How far EBITDA could fall before each miner reaches its limit. Least room first, and unclear limits last
+// How far EBITDA could fall before each miner reaches its limit. Least room first
 function debtRoom(date) {
   const rows = [];
   for (const ticker of Object.keys(COMPANIES)) {
@@ -244,10 +251,9 @@ function debtRoom(date) {
     const year = latestYear(ticker);
     const onTotal = limit.measure === "debt to EBITDA"; // Vale's limit is on all its debt, without taking off cash
     const ratio = onTotal ? get(ticker, "total_debt", year) / get(ticker, "ebitda", year) : get(ticker, DEBT, year);
-    const room = limit.limit === null ? null : 1 - ratio / limit.limit;
-    rows.push({ ticker, year, ratio, onTotal, limit, room });
+    rows.push({ ticker, year, ratio, onTotal, limit, room: (1 - ratio / limit.limit) * 100 });
   }
-  return rows.sort((a, b) => (a.room ?? 2) - (b.room ?? 2));
+  return rows.sort((a, b) => a.room - b.room);
 }
 
 // Each miner's cost and price, only when the metal, year and unit all match. room is how far the price could fall before it only covers the cost, in %
@@ -299,12 +305,17 @@ const isFullCost = (pair) => /^(AISC|all-in)/.test(pair.cost_basis);
 
 const pairName = (pair) => `${COMPANIES[pair.ticker]} ${pair.commodity}`;
 
-// The recent pair with the least room. If its mine has been sold, say so and name the next one
-function costTitle(pairs) {
-  const least = pairs.filter((pair) => pair.year >= RECENT).sort((a, b) => a.room - b.room);
-  const kept = least.findIndex((pair) => !pair.sold);
-  const sold = least.slice(0, kept).map((pair) => `${pairName(pair)} had less, at ${pair.room.toFixed(0)}%, but that mine has been sold.`);
-  return { title: `${pairName(least[kept])} has the least room, at ${least[kept].room.toFixed(0)}%`, sold: sold.join(" ") };
+// The price room of a miner's main metal, in its first and newest years. Nothing without a recent pair
+function mainRoom(ticker) {
+  const pairs = PAIRS.filter((pair) => pair.ticker === ticker && pair.commodity === mainMetal(ticker)); // oldest first
+  const [first, newest] = [pairs[0], pairs[pairs.length - 1]];
+  return newest?.year >= RECENT ? { ticker, first, newest, fell: first.room - newest.room } : undefined;
+}
+
+// "Champion Iron's room fell from 69% to 33%": the main metal whose room fell most
+function costTitle() {
+  const most = Object.keys(COMPANIES).map(mainRoom).filter(Boolean).sort((a, b) => b.fell - a.fell)[0];
+  return `${COMPANIES[most.ticker]}'s room fell from ${most.first.room.toFixed(0)}% to ${most.newest.room.toFixed(0)}%`;
 }
 
 // One line per miner, for every metal where at least one miner has two years
@@ -351,6 +362,55 @@ function debtSplit(miners) {
 
 const debtType = (miner) => (miner.debt_due_1y.note.startsWith("INCLUDES INTEREST") ? "includes interest" : "loan amount only");
 const changedSince = (miner) => miner.refinancing.date > miner.year_end;
+
+// The four tests. Each gives red, amber, clear, or grey when there is nothing to compare
+const under = (value, cutOff) => (value < cutOff.red ? "red" : value < cutOff.amber ? "amber" : "clear");
+
+function debtLevel(newest, highest) {
+  if (newest === null) return "grey"; // EBITDA was zero or negative
+  if (newest > CUT_OFFS.debt.red) return "red";
+  return newest > CUT_OFFS.debt.amber || highest > CUT_OFFS.debt.red ? "amber" : "clear";
+}
+
+const roomLevel = (room) => (room === undefined ? "grey" : under(room, CUT_OFFS.room));
+const coverLevel = (cover) => (cover === undefined ? "clear" : under(cover, CUT_OFFS.cover)); // no cover means nothing is due
+
+function priceLevel(newest, fell) {
+  if (newest === undefined) return "grey";
+  if (newest < CUT_OFFS.price.red) return "red";
+  return fell >= CUT_OFFS.price.fall ? "amber" : "clear";
+}
+
+// Any red or two ambers needs a closer look, and one amber is one to watch
+function verdict(levels) {
+  const count = (level) => levels.filter((other) => other === level).length;
+  const [reds, ambers] = [count("red"), count("amber")];
+  return { reds, ambers, words: reds > 0 || ambers > 1 ? "Closer look" : ambers === 1 ? "Watch" : "" };
+}
+
+// Every miner with a red or an amber, most reds first, then most ambers
+function closerLook(date) {
+  const rooms = debtRoom(date);
+  const covers = debtCover(DEBT_DUE);
+  return debtLines().map(({ ticker, years }) => {
+    const newest = years[years.length - 1];
+    const highest = years.reduce((a, b) => (b.value > a.value ? b : a));
+    const room = rooms.find((row) => row.ticker === ticker);
+    const cover = covers.find((row) => row.ticker === ticker);
+    const price = mainRoom(ticker);
+    const levels = {
+      debt: debtLevel(newest.value, highest.value), room: roomLevel(room?.room),
+      cover: coverLevel(cover?.cover), price: priceLevel(price?.newest.room, price?.fell),
+    };
+    return { ticker, newest, highest, room, cover, price, levels, ...verdict(Object.values(levels)) };
+  }).filter((row) => row.words !== "").sort((a, b) => b.reds - a.reds || b.ambers - a.ambers);
+}
+
+// "4 of 25 miners need a closer look"
+function closerTitle(rows) {
+  const count = rows.filter((row) => row.words === "Closer look").length;
+  return `${count} of ${Object.keys(COMPANIES).length} miners ${count === 1 ? "needs" : "need"} a closer look`;
+}
 
 
 // ---------- Putting them on the page ----------
@@ -547,7 +607,7 @@ function showSlumps(years) {
   const draw = (name, loan) => `<path class="${name}" d="M${loan.line.map((times, month) => `${month} ${height(times)}`).join("L")}"/>`;
   const across = (name, times) => `<path class="${name}" d="M0 ${height(times)}H${years * 12}"/>`;
 
-  fill("slumps-title", slumpTitle(metals));
+  fill("slumps-title", slumpTitle(metals, years));
   fill("slumps-note", `Each line is a loan that could have started in a past month. It follows the metal's real average price for the next ${years} years.`);
   fill("slumps", metals.map((metal) => {
     const safe = metal.loans.filter((loan) => loan.lowest > SLUMP);
@@ -564,13 +624,15 @@ function showSlumps(years) {
 
 const debtRow = (ticker, year) => find({ ticker, metric: DEBT, year })[0];
 
-// "First Quantum Minerals, FY24: 3.72x. Limit 4.75x, status: met", then any warning in grey
+const startName = (date) => (date.slice(8) > "01" ? dayName(date) : monthName(date)); // "2026-12-31" becomes 31 December 2026, but "2027-07-01" becomes July 2027
+const limitWords = (limit) => `limit ${limit.limit}x ${limit.applies_from ? `from ${startName(limit.applies_from)}` : "(start date not published)"}`;
+
+// "First Quantum Minerals, FY24: 3.72x, limit 3.5x from July 2027", then any warning in grey
 function debtNote(ticker, year, ratio) {
-  const limit = limitOn(ticker, NEWEST_DATE);
-  let words = "No published limit on net debt to EBITDA";
-  if (limit) words = limit.limit === null ? "Newest limit unclear" : `Newest limit ${limit.limit}x${limit.measure === "debt to EBITDA" ? " on total debt" : ""}, status: ${limit.status}`;
+  const limit = limitOn(ticker, BUILD_DATE);
+  const words = limit ? `${limitWords(limit)}${limit.measure === "debt to EBITDA" ? " on total debt" : ""}` : "no published limit on net debt to EBITDA";
   const { warning } = debtRow(ticker, year);
-  return `${COMPANIES[ticker]}, ${fy(year)}: ${ratio.toFixed(2)}x. ${words}${warning ? `<small>${warning}</small>` : ""}`;
+  return `${COMPANIES[ticker]}, ${fy(year)}: ${ratio.toFixed(2)}x, ${words}${warning ? `<small>${warning}</small>` : ""}`;
 }
 
 // Draws the five years of debt once. Going across is in %, and going down is in pixels, like the price strips
@@ -580,7 +642,7 @@ function drawDebt() {
   const [first, last] = [Math.min(...rows.map((row) => row.year)), Math.max(...rows.map((row) => row.year))];
   const values = rows.filter((row) => row.value !== null).map((row) => row.value);
   const [top, bottom] = [Math.max(...values) + 0.3, Math.min(...values) - 0.3];
-  const tall = 500;
+  const tall = 600;
   const x = (year) => `${((year - first) / (last - first)) * 100}%`;
   const y = (ratio) => ((top - ratio) / (top - bottom)) * tall;
   const across = (name, ratio, label) => `<line class="${name}" x2="100%" y1="${y(ratio)}" y2="${y(ratio)}"/><text class="small" x="-10" y="${y(ratio) + 4}" text-anchor="end">${label}</text>`;
@@ -604,24 +666,22 @@ function drawDebt() {
   });
   const years = Array.from({ length: last - first + 1 }, (_, i) => `<text class="small middle" x="${x(first + i)}" y="${tall + 20}">${fy(first + i)}</text>`);
   fill("debt", across("zero", 0, "0x") + across("guide", GUIDE, `${GUIDE}x`) + miners.join("") + years.join("")
-    + `<text class="small" x="0" y="${y(GUIDE) - 8}">${GUIDE}x, my guide, not a policy</text><text class="small" x="100%" y="${tall - 2}" text-anchor="end">Below 0x is net cash</text>` + names.join(""));
+    + `<text class="small" x="0" y="${y(GUIDE) - 8}">${GUIDE}x, my cut-off, not a bank policy</text><text class="small" x="100%" y="${tall - 2}" text-anchor="end">Below 0x is net cash</text>` + names.join(""));
   fill("debt-title", debtTitle(lines));
+  fill("over-key", `Went over ${GUIDE}x`);
 }
 
 // Draws a bar for each miner's newest ratio, with a mark at its limit
 function drawRoom() {
-  const rows = debtRoom(NEWEST_DATE);
-  const widest = Math.max(...rows.flatMap((row) => [row.ratio, row.limit.limit, ...row.limit.later.map((later) => later.limit)])) * 1.05;
+  const rows = debtRoom(BUILD_DATE);
+  const widest = Math.max(...rows.flatMap((row) => [row.ratio, row.limit.limit])) * 1.05;
   const place = (ratio) => `${(Math.max(0, ratio) / widest) * 100}%`;
   fill("room", rows.map(({ ticker, year, ratio, onTotal, limit, room }) => {
-    const words = [`${ratio.toFixed(2)}x${onTotal ? " on total debt" : ""}`, limit.limit === null ? "limit unclear" : `limit ${limit.limit}x${limit.status === "waived" ? " (waived)" : ""}`];
-    for (const later of limit.later) words.push(`${later.limit === null ? "unclear" : `${later.limit}x`} from ${monthName(later.applies_from)}`);
-    const marks = (limit.limit === null ? "" : `<i class="limit-mark" style="left: ${place(limit.limit)}"></i>`)
-      + limit.later.filter((later) => later.limit !== null).map((later) => `<i class="later-mark" style="left: ${place(later.limit)}"></i>`).join("");
-    return `<li tabindex="0" data-ticker="${ticker}" data-year="${year}" data-ratio="${ratio}"><span>${COMPANIES[ticker]}</span><b>${room === null ? "Unclear" : `${(room * 100).toFixed(0)}%`}</b>
-      <div><div style="width: ${place(ratio)}; background: ${COLOURS[mainMetal(ticker)]}"></div>${marks}</div><small>${words.join(", ")}</small></li>`;
+    const mark = limit.applies_from <= BUILD_DATE ? "limit-mark" : "later-mark";
+    return `<li tabindex="0" data-ticker="${ticker}" data-year="${year}" data-ratio="${ratio}"><span>${COMPANIES[ticker]}</span><b>${room.toFixed(0)}%</b>
+      <div><div style="width: ${place(ratio)}; background: ${COLOURS[mainMetal(ticker)]}"></div><i class="${mark}" style="left: ${place(limit.limit)}"></i></div><small>${ratio.toFixed(2)}x${onTotal ? " on total debt" : ""}, ${limitWords(limit)}</small></li>`;
   }).join(""));
-  fill("room-date", `Limits are the ones that applied on ${Number(NEWEST_DATE.slice(8))} ${monthName(NEWEST_DATE)}, the newest year-end in the data.`);
+  fill("room-date", `Limits that had ended or been replaced by ${dayName(BUILD_DATE)} are left out.`);
 }
 
 const debtHint = "Point at a dot, or tap near it, to see the year.";
@@ -654,11 +714,20 @@ function moveAlong(event) {
 
 // Fades the miners that don't produce the picked metal
 function showMiners(commodity) {
-  for (const item of document.querySelectorAll("#debt [data-ticker], #room [data-ticker], .due [data-ticker]")) {
+  for (const item of document.querySelectorAll("#debt [data-ticker], #room [data-ticker], .due [data-ticker], #closer [data-ticker]")) {
     const makesIt = produces(item.dataset.ticker).some((row) => row.commodity === commodity);
     item.classList.toggle("picked", makesIt);
     item.classList.toggle("dim", commodity !== "all" && !makesIt);
   }
+}
+
+const SHORT = 8; // the long lists start with this many rows
+
+// Shows all of a long list, or only its tightest rows
+function shorten(button, short) {
+  const list = document.getElementById(button.dataset.list);
+  list.classList.toggle("short", short);
+  button.textContent = short ? `Show all ${list.querySelectorAll("li").length}` : `Show the tightest ${SHORT}`;
 }
 
 // "Newmont zinc, FY25: cost 0.98, price 1.23 USD per lb. Room 20%, full running cost"
@@ -672,16 +741,19 @@ function drawCosts() {
   const pairs = newestPairs().filter((pair) => pair.year >= RECENT);
   const widest = Math.max(100, ...pairs.map((pair) => 100 - pair.room));
   const place = (percent) => (Math.max(0, percent) / widest) * 100;
+  const tightest = [...pairs].sort((a, b) => a.room - b.room).slice(0, SHORT);
+  const extra = (rows) => (rows.some((pair) => tightest.includes(pair)) ? "" : "extra"); // hidden until "Show all"
   const row = (pair) => {
     const cost = place(100 - pair.room);
-    return `<li tabindex="0" data-pair="${PAIRS.indexOf(pair)}"><span>${COMPANIES[pair.ticker]} <small>${costWords(pair.cost_basis)}${pair.sold ? ", mine sold" : ""}</small></span><b>${pair.room.toFixed(0)}%</b>
+    return `<li class="${extra([pair])}" tabindex="0" data-pair="${PAIRS.indexOf(pair)}"><span>${COMPANIES[pair.ticker]} <small>${costWords(pair.cost_basis)}${pair.sold ? ", mine sold" : ""}</small></span><b>${pair.room.toFixed(0)}%</b>
       <div><i class="cost-room" style="left: ${Math.min(cost, place(100))}%; width: ${Math.abs(place(100) - cost)}%"></i><i class="cost-dot ${isFullCost(pair) ? "" : "hollow"}" style="left: ${cost}%"></i><i class="price-mark" style="left: ${place(100)}%"></i></div></li>`;
   };
   const metals = [...new Set(pairs.map((pair) => pair.commodity))];
-  fill("costs", metals.map((commodity) => `<div data-commodity="${commodity}" style="--metal: ${COLOURS[commodity]}"><h3>${capitalise(commodity)}</h3><ul>${pairs.filter((pair) => pair.commodity === commodity).map(row).join("")}</ul></div>`).join(""));
-  const { title, sold } = costTitle(pairs);
-  fill("costs-title", title);
-  fill("costs-sold", sold);
+  fill("costs", metals.map((commodity) => {
+    const rows = pairs.filter((pair) => pair.commodity === commodity);
+    return `<div class="${extra(rows)}" data-commodity="${commodity}" style="--metal: ${COLOURS[commodity]}"><h3>${capitalise(commodity)}</h3><ul>${rows.map(row).join("")}</ul></div>`;
+  }).join(""));
+  fill("costs-title", costTitle());
 }
 
 // One small chart per metal. Across is in % and down is in pixels, like the debt chart
@@ -734,7 +806,8 @@ function describePair(id, hint, item) {
 function showCosts(commodity) {
   const wanted = (name) => commodity === "all" || name === commodity;
   for (const item of document.querySelectorAll("#costs [data-commodity], #trends [data-commodity]")) item.hidden = !wanted(item.dataset.commodity);
-  document.getElementById("trends").classList.toggle("one", commodity !== "all");
+  for (const id of ["costs", "trends"]) document.getElementById(id).classList.toggle("one", commodity !== "all"); // one metal is short enough to show in full
+  document.querySelector("[data-list=costs]").hidden = commodity !== "all";
   const older = newestPairs().filter((pair) => pair.year < RECENT && wanted(pair.commodity));
   fill("costs-older", older.length === 0 ? "" : `No recent pair: ${older.map((pair) => `${pairName(pair)} (${fy(pair.year)}${pair.sold ? ", sold" : ""})`).join(", ")}.`);
   const none = PAIRS.some((pair) => wanted(pair.commodity)) ? "" : `No miner here publishes both a cost and a price for ${commodity}.`;
@@ -780,6 +853,30 @@ function dueRow(miner, labels, number, words, bar) {
     <div role="img" aria-label="${words}">${bar}</div></li>`;
 }
 
+// Draws the grid of miners that need a closer look. Each box has a symbol as well as a colour
+function drawCloser() {
+  const rows = closerLook(BUILD_DATE);
+  const signs = { red: "▲", amber: "◆", clear: "✓", grey: "–" };
+  const box = (name, level, number, words) => `<td class="${level}" data-test="${name}"><span class="sign" role="img" aria-label="${level}">${signs[level]}</span> <b>${number}</b><small>${words}</small></td>`;
+  fill("closer", rows.map(({ ticker, newest, highest, room, cover, price, levels, words }) => {
+    const miner = DEBT_DUE.find((row) => row.ticker === ticker);
+    const changed = changedSince(miner);
+    const wasHigh = newest.value <= GUIDE && highest.value > GUIDE; // only amber because of an earlier year
+    return `<tr class="${words === "Watch" ? "watch" : ""}" data-ticker="${ticker}"><th scope="row"><button>${COMPANIES[ticker]}</button><small>${words}${changed ? ", changed since" : ""}</small>${changed ? `<small class="update">${miner.refinancing.text}</small>` : ""}</th>`
+      + box("Debt", levels.debt, newest.value === null ? "No ratio" : `${newest.value.toFixed(2)}x`, wasHigh ? `was ${highest.value.toFixed(2)}x in ${fy(highest.year)}` : fy(newest.year))
+      + box("Room before the limit", levels.room, room ? `${room.room.toFixed(0)}%` : "", room ? limitWords(room.limit) : "no limit to compare")
+      + box("Cover for the next year", levels.cover, cover ? times(cover.cover) : "", !cover ? "nothing due" : cover.cashOnly ? "cash only" : "")
+      + box("Price room", levels.price, price ? `${price.newest.room.toFixed(0)}%` : "", price ? `${price.newest.commodity}, was ${price.first.room.toFixed(0)}% in ${fy(price.first.year)}` : "no recent cost and price") + "</tr>";
+  }).join(""));
+  const { debt, room, cover, price } = CUT_OFFS;
+  fill("closer-tests", `<th scope="col">Miner</th><th scope="col">Debt <small>${signs.red} over ${debt.red}x ${signs.amber} over ${debt.amber}x, or over ${debt.red}x in any of five years</small></th>
+    <th scope="col">Room before the limit <small>${signs.red} under ${room.red}% ${signs.amber} under ${room.amber}%</small></th>
+    <th scope="col">Cover for the next year <small>${signs.red} under ${cover.red}x ${signs.amber} under ${cover.amber}x</small></th>
+    <th scope="col">Price room, main metal <small>${signs.red} under ${price.red}% ${signs.amber} fell ${price.fall} points or more</small></th>`);
+  fill("closer-title", closerTitle(rows));
+  fill("closer-rest", `The other ${Object.keys(COMPANIES).length - rows.length} have no red or amber, but some of their tests are grey because a figure isn't published.`);
+}
+
 // Draws both charts of when debt falls due
 function drawDebtDue() {
   const names = (miners) => miners.map((miner) => COMPANIES[miner.ticker]).join(", ");
@@ -812,13 +909,9 @@ function showCommodity(commodity) {
   showMiners(commodity);
   showCosts(commodity);
   const bar = (name, note, value, width, colour) => `<li><span>${name} <small>${note}</small></span>${value}<div style="width: ${width * 100}%; background: ${colour}"></div></li>`;
-  if (commodity === "all") { // tonnes and ounces can't share a chart, so compare the markets in dollars instead
-    fill("commodity-name", "All metals");
-    fill("commodity-headline", `${MARKETS.length} metals with world figures`);
-    fill("output-title", "World market, US$ billion a year");
-    fill("output", MARKETS.map((metal) => bar(capitalise(metal.commodity), "", withCommas(metal.value), metal.value / MARKETS[0].value, COLOURS[metal.commodity])).join(""));
-    return;
-  }
+  document.getElementById("one-metal").hidden = commodity === "all"; // the circles already compare all of them
+  document.getElementById("background").classList.toggle("alone", commodity === "all");
+  if (commodity === "all") return;
   const rows = output(commodity);
   const colour = COLOURS[commodity];
   fill("commodity-name", capitalise(commodity));
@@ -836,6 +929,18 @@ function showPage(name) {
     document.getElementById(`${page}-page`).hidden = page !== name;
     document.getElementById(`show-${page}`).setAttribute("aria-pressed", page === name);
   }
+}
+
+const closerHint = "Pick a miner to open its page. Point at one marked \"changed since\" to see its newest refinancing.";
+
+// Opens one miner on the Company page
+function openCompany(ticker) {
+  const company = document.getElementById("company");
+  company.value = ticker;
+  showCompany(ticker);
+  showPage("company");
+  company.focus(); // the button that was pressed is now hidden
+  window.scrollTo(0, 0);
 }
 
 function start() {
@@ -905,6 +1010,14 @@ function start() {
   trends.addEventListener("focusin", (event) => describePair("trends-note", trendHint, event.target.closest("circle") || undefined));
   trends.addEventListener("keydown", moveAlong);
   for (const action of ["mouseleave", "focusout"]) trends.addEventListener(action, () => describePair("trends-note", trendHint));
+  const closer = document.getElementById("closer");
+  closer.addEventListener("click", (event) => openCompany(event.target.closest("tr").dataset.ticker));
+  const refinanced = (event) => {
+    const miner = DEBT_DUE.find((row) => row.ticker === event?.target.closest("tr")?.dataset.ticker);
+    fill("closer-note", miner && changedSince(miner) ? `${COMPANIES[miner.ticker]} since its ${dayName(miner.year_end)} year-end: ${miner.refinancing.text} (${dayName(miner.refinancing.date)})` : closerHint);
+  };
+  for (const action of ["mouseover", "focusin"]) closer.addEventListener(action, refinanced);
+  for (const action of ["mouseleave", "focusout"]) closer.addEventListener(action, () => refinanced());
   for (const [id, note] of [["cover", coverNote], ["due", splitNote]]) {
     const list = document.getElementById(id);
     const describe = (event) => {
@@ -926,6 +1039,12 @@ function start() {
   drawCosts();
   drawTrends();
   drawDebtDue();
+  drawCloser();
+  refinanced();
+  for (const button of document.querySelectorAll(".more")) {
+    shorten(button, true);
+    button.addEventListener("click", () => shorten(button, !document.getElementById(button.dataset.list).classList.contains("short")));
+  }
   describePair("costs-note", costHint);
   describePair("trends-note", trendHint);
   showCommodity("all");

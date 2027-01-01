@@ -2,7 +2,7 @@
 import csv
 import json
 import re
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 import mining_data
@@ -36,7 +36,7 @@ def debt_due():
     return list(newest.values())
 
 
-def build():
+def build(today):
     rows = load(metric=METRICS, asset="group")  # "group" = whole company, not one mine
     lines = [
         json.dumps({
@@ -64,14 +64,14 @@ def build():
     ]
     costs, sales = [], {}
     for row in load(metric=["unit_cost", "realised_price", "production"], asset="group"):
-        for date in SOLD.findall(row["notes"]):
-            sales[row["ticker"], row["commodity"]] = datetime.strptime(date, "%d %B %Y").date().isoformat()  # the newest one stays
+        for day in SOLD.findall(row["notes"]):
+            sales[row["ticker"], row["commodity"]] = datetime.strptime(day, "%d %B %Y").date().isoformat()  # the newest one stays
         if row["metric"] != "production" and row["std_value"] is not None:
             costs.append(json.dumps({
                 "ticker": row["ticker"], "commodity": row["commodity"], "year": row["fiscal_year"], "year_end": row["period_end"], "metric": row["metric"],
                 "value": row["std_value"], "unit": row["std_unit"], "cost_basis": row["cost_basis"], "note": row["notes"],
             }, ensure_ascii=False))
-    sold = [{"ticker": ticker, "commodity": commodity, "date": date} for (ticker, commodity), date in sales.items()]
+    sold = [{"ticker": ticker, "commodity": commodity, "date": day} for (ticker, commodity), day in sales.items()]
     return "// Made by build_data.py, don't edit by hand. Rows run from the oldest year to the newest\nconst DATA = [\n" + ",\n".join(lines) + "\n];\n" + (
         "\n// What each company does, in words\n"
         f"const ABOUT = {json.dumps(descriptions, indent=2, ensure_ascii=False)};\n"
@@ -89,10 +89,10 @@ def build():
         f"const SALES = {json.dumps(sold, indent=2)};\n"
         "\n// What each miner owes and when, in its newest year. A value of null means it isn't published\n"
         f"const DEBT_DUE = {json.dumps(debt_due(), indent=2, ensure_ascii=False)};\n"
-        "\n// The newest year-end in these figures\n"
-        f"const NEWEST_DATE = {json.dumps(max(row['period_end'] for row in rows))};\n"
+        "\n// The day this file was made. It decides which lenders' limits still count\n"
+        f"const BUILD_DATE = {json.dumps(today)};\n"
     )
 
 
 if __name__ == "__main__":
-    OUTPUT.write_text(build(), encoding="utf-8")
+    OUTPUT.write_text(build(date.today().isoformat()), encoding="utf-8")

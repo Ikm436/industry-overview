@@ -26,8 +26,9 @@ header p { margin: 4px 0 24px; }
 
 /* Four sections split by thin lines */
 .grid { display: grid; grid-template-columns: 5fr 7fr; border-top: 1px solid var(--line); }
-section { min-width: 0; padding: 28px 0 28px 32px; border-bottom: 1px solid var(--line); }
-section:nth-child(odd) { padding: 28px 32px 28px 0; border-right: 1px solid var(--line); }
+section { min-width: 0; padding: 28px 0; border-bottom: 1px solid var(--line); }
+.grid > section:nth-child(even) { padding-left: 32px; }
+.grid > section:nth-child(odd) { padding-right: 32px; border-right: 1px solid var(--line); }
 
 dl { display: grid; grid-template-columns: 120px 1fr; row-gap: 10px; margin: 0; }
 dd { margin: 0; }
@@ -136,8 +137,7 @@ svg:not(.zoomed) .metal:hover > circle { fill: #39383e; }
 .bad-price { border-radius: 0; background: var(--text); clip-path: polygon(0 15%, 100% 15%, 50% 90%); }
 .prices .legend span, .keys span { margin-right: 12px; white-space: nowrap; } /* keeps each word next to its mark */
 
-/* Deep slumps. It sits between the two grids, so it gets the full width */
-#industry-page .slumps { padding-right: 0; border: 0; }
+/* Deep slumps */
 .slumps header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 16px; margin-bottom: 12px; }
 .slumps h2 { margin: 0; }
 .slumps .switch { position: static; margin: 0; }
@@ -159,7 +159,7 @@ svg:not(.zoomed) .metal:hover > circle { fill: #39383e; }
 .limit-key { width: 20px; height: 0; border-top: 2px dashed var(--muted); border-radius: 0; vertical-align: middle; }
 
 /* Five years of debt. The metal's colour comes from app.js */
-#debt { display: block; width: calc(100% - 180px); height: 530px; margin: 0 0 12px 32px; overflow: visible; outline: none; } /* the names hang out to the right */
+#debt { display: block; width: calc(100% - 180px); height: 630px; margin: 0 0 12px 32px; overflow: visible; outline: none; } /* the names hang out to the right */
 #debt text { fill: var(--text); font-size: 15px; font-weight: 600; stroke: var(--page); stroke-width: 4px; paint-order: stroke; } /* the outline keeps words readable over lines */
 #debt .small { fill: var(--muted); font-size: 13px; font-weight: 400; }
 #debt .middle { text-anchor: middle; }
@@ -193,9 +193,10 @@ svg:not(.zoomed) .metal:hover > circle { fill: #39383e; }
 #room .limit-mark, #room .later-mark { position: absolute; top: -4px; transform: translateX(-50%); }
 
 /* Costs against price */
-#costs h3 { margin: 16px 0 4px; color: var(--text); font-size: 16px; font-weight: 600; }
-#costs ul { margin: 0 -8px; }
-#costs li { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; padding: 6px 8px 8px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+#costs { columns: 2; column-gap: 64px; }
+#costs h3 { margin: 0 0 4px; break-after: avoid; color: var(--text); font-size: 16px; font-weight: 600; }
+#costs ul { margin: 0 -8px 16px; }
+#costs li { break-inside: avoid; display: grid; grid-template-columns: 1fr auto; column-gap: 12px; padding: 6px 8px 8px; border-radius: 6px; font-variant-numeric: tabular-nums; }
 #costs li:hover { background: #222225; }
 #costs li:focus-visible { outline: 2px solid var(--copper); }
 #costs b { font-weight: 600; }
@@ -214,7 +215,7 @@ svg:not(.zoomed) .metal:hover > circle { fill: #39383e; }
 #costs li, .trend circle { scroll-margin-bottom: 260px; } /* so the Tab key never lands under the note */
 
 /* Is the room growing or shrinking? */
-#trends { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; margin-bottom: 16px; }
+#trends { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px 24px; margin-bottom: 16px; }
 #trends.one { grid-template-columns: minmax(0, 1fr); }
 #trends h3 { color: var(--text); font-size: 16px; font-weight: 600; }
 #trends li > svg { display: block; width: calc(100% - 60px); height: 244px; margin-left: 4px; overflow: visible; outline: none; } /* the names hang out to the right */
@@ -244,6 +245,49 @@ svg:not(.zoomed) .metal:hover > circle { fill: #39383e; }
 .second-key { opacity: 0.5; }
 .third-key { opacity: 0.22; }
 
+/* The heading above each group of sections */
+.group { margin: 0; padding: 48px 0 14px; border-bottom: 1px solid var(--line); font-size: 24px; }
+header + .group { padding-top: 12px; }
+.group + .grid { border-top: 0; }
+
+/* Who needs a closer look? Each box has a symbol too, so it doesn't rely on colour */
+.closer { table-layout: fixed; border-collapse: separate; border-spacing: 4px; margin: 0 -4px 12px; width: calc(100% + 8px); }
+.closer th, .closer td { padding: 10px 12px; border: 0; }
+.closer thead th { padding: 4px 12px; color: var(--text); vertical-align: top; }
+.closer small { display: block; font-size: 14px; }
+.closer tbody tr { cursor: pointer; transition: opacity 0.3s; }
+.closer th:first-child { padding-left: 0; }
+.closer button { padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 16px; font-weight: 600; text-align: left; cursor: pointer; }
+.closer tr:hover button { text-decoration: underline; text-underline-offset: 4px; }
+.closer td { border-radius: 6px; background: #222225; }
+.closer td small { color: inherit; opacity: 0.85; }
+.closer .red { background: #6e2622; }
+.closer .amber { background: #5a4415; }
+.closer .grey, .closer .clear .sign { color: var(--muted); }
+.closer .red .sign { color: #ff9c92; }
+.closer .amber .sign { color: #ffcb57; }
+.closer b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.update { display: none !important; }
+#closer-note { min-height: 48px; font-size: 15px; } /* room for two lines, so the page doesn't jump */
+@media (hover: none) { .closer .update { display: block !important; } } /* a touch screen can't hover, so it always shows */
+
+/* With every metal showing there is no list beside the circles, so their note goes there */
+#industry-page #background.alone { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 801px) {
+  .alone .circles { display: grid; grid-template-columns: 7fr 5fr; column-gap: 56px; align-items: center; }
+  .grid.alone > .circles { padding-right: 0; border-right: 0; }
+  .circles h2 { grid-column: 1 / -1; }
+}
+
+/* Long lists start short. A picked metal's miners always show */
+.short.due li:nth-child(n + 9):not(.picked), #costs.short:not(.one) .extra { display: none; }
+.more, summary { border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.more { min-height: 40px; margin-bottom: 16px; padding: 0 14px; }
+.more:hover, summary:hover { background: #262528; }
+summary { padding: 10px 14px; }
+summary:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+summary small { margin-left: 8px; }
+
 /* Narrow windows: one column, with the switch above the name */
 @media (max-width: 800px) {
   body { padding: 20px 16px; }
@@ -251,7 +295,8 @@ svg:not(.zoomed) .metal:hover > circle { fill: #39383e; }
   .picker { max-width: 100%; }
   .grid, #industry-page .grid { grid-template-columns: minmax(0, 1fr); }
   #industry-page h1 { max-width: 100%; }
-  section, section:nth-child(odd) { padding: 24px 0; border-right: 0; }
+  section, .grid > section:nth-child(n) { padding: 24px 0; border-right: 0; }
+  #costs { columns: 1; }
   #slumps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; }
 }
 
@@ -261,6 +306,13 @@ svg:not(.zoomed) .metal:hover > circle { fill: #39383e; }
   .metal .name { font-size: calc(24px * var(--label)); transform: translateY(calc(30px * var(--label))); }
   .metal .money, .miner text { display: none; }
   #trends { grid-template-columns: minmax(0, 1fr); }
+  /* the grid's rows become cards, with each test's name inside its box */
+  .closer, .closer thead, .closer tbody { display: block; width: auto; margin: 0 0 12px; }
+  .closer tr { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 16px; }
+  .closer thead th { padding: 0; }
+  .closer thead th:first-child { display: none; }
+  .closer tbody th { grid-column: 1 / -1; padding: 0 0 4px; }
+  .closer td::before { content: attr(data-test); display: block; font-size: 14px; }
   #debt { width: calc(100% - 76px); } /* room for a short name, like MIN */
   .debt-name .short { display: inline; }
   .debt-name .long { display: none; }

@@ -5170,5 +5170,5 @@ const DEBT_DUE = [
   }
 ];
 
-// The newest year-end in these figures
-const NEWEST_DATE = "2026-06-30";
+// The day this file was made. It decides which lenders' limits still count
+const BUILD_DATE = "2027-01-01";

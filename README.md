@@ -23,7 +23,7 @@ Run the tests with `.venv/bin/python -m pytest`.
 
 ## Web version
 
-`web/` has the same two pages in plain HTML, CSS and JavaScript, plus a business description, revenue by customer location, a map of each company's main mines, circles comparing the size of each metal's world market, ten years of each metal's price compared with its normal level, how often each metal's price has slumped during a 3 or 5 year loan, five years of each company's debt, how close six of them are to their lenders' limits, how far prices could fall before they only cover each miner's costs, and when each company's debt falls due. Open `web/index.html` in a browser; there is nothing to install or run.
+`web/` has the same two pages in plain HTML, CSS and JavaScript. Its Industry page starts with the miners that need a closer look, and why. It also has a business description, revenue by customer location, a map of each company's main mines, circles comparing the size of each metal's world market, ten years of each metal's price compared with its normal level, how often each metal's price has slumped during a 3 or 5 year loan, five years of each company's debt, how close six of them are to their lenders' limits, how far prices could fall before they only cover each miner's costs, and when each company's debt falls due. Open `web/index.html` in a browser; there is nothing to install or run.
 
 | File | What it does |
 |---|---|
@@ -38,10 +38,23 @@ Run the tests with `.venv/bin/python -m pytest`.
 
 Test its calculations with `node web/test.js`.
 
+### Who needs a closer look
+
+Each miner gets four tests. The cut-offs are mine, not a bank policy, and are together at the top of `app.js`.
+
+| Test | Red | Amber |
+|---|---|---|
+| Debt (net debt / EBITDA) | over 3x | over 1.5x, or over 3x in any of the five years |
+| Room before the lenders' limit | under 25% | under 50% |
+| Cover for the next year's debt | under 1.5x | under 2.5x |
+| Price room, main metal only | under 25% | fell 20 points or more since its first year |
+
+Any red, or two ambers, means a closer look. One amber means watch. A test is grey when there is nothing to compare, such as no published limit, and grey is never counted as clear. Having no debt due within a year is clear.
+
 ### How the debt charts work
 
-- **Five years of debt:** net debt divided by EBITDA for each company. A gap is a year when EBITDA was zero or negative. The 3x line is my guide, not a policy.
-- **Room before the limit:** how far EBITDA could fall before a company reaches the limit its lenders set, which is 1 - ratio / limit. It covers the six companies that publish a limit on debt compared with EBITDA, and uses the limit that applied on the newest year-end in the data.
+- **Five years of debt:** net debt divided by EBITDA for each company. A gap is a year when EBITDA was zero or negative. The 3x line is the red cut-off above.
+- **Room before the limit:** how far EBITDA could fall before a company reaches the limit its lenders set, which is 1 - ratio / limit. It covers the six companies that publish a limit on debt compared with EBITDA. It uses the lowest limit that applies now or later, and leaves out limits that have ended, been replaced or been waived. "Now" is the day `build_data.py` last ran, so run it again to bring the limits up to date.
 
 The room is my estimate. Lenders use their own definitions, so their ratios can differ.
 
@@ -49,7 +62,7 @@ The room is my estimate. Lenders use their own definitions, so their ratios can 
 
 Room is 1 - cost / price: how far the price could fall before it only covers the cost. A cost and a price are paired only when the company, metal, year and unit all match, so Australian, Canadian and US dollars are never mixed.
 
-Companies measure costs in different ways, so only compare rows with the same cost type. Hollow dots are costs that leave something out, so the real room is smaller. A mine is marked as sold when the notes give a sale date after that year-end.
+Companies measure costs in different ways, so only compare rows with the same cost type. Hollow dots are costs that leave something out, so the real room is smaller. A mine is marked as sold when the notes give a sale date after that year-end. The heading only looks at each company's main metal, and names the one whose room fell most.
 
 ### How debt falling due is worked out
 

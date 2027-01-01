@@ -125,7 +125,9 @@ for (const metal of five) {
   assert.ok(Math.abs(metal.share - expected[metal.commodity]) <= 2, `${metal.commodity}: ${metal.share}%`);
   assert.equal(metal.fullHistory, metal.commodity !== "iron ore");
 }
-assert.equal(run("slumpTitle(slumps(HISTORY, 5))"), "Deep slumps hit 45% of nickel loans"); // iron ore is higher, but its history is shorter
+assert.equal(run("slumpTitle(slumps(HISTORY, 5), 5)"), "Deep slumps hit 49% of 5-year iron ore loans and 45% of nickel loans");
+const [first, second] = run("slumps(HISTORY, 3)");
+assert.equal(run("slumpTitle(slumps(HISTORY, 3), 3)"), `Deep slumps hit ${first.share.toFixed(0)}% of 3-year ${first.commodity} loans and ${second.share.toFixed(0)}% of ${second.commodity} loans`);
 assert.ok(run("slumps(HISTORY, 3)").every((metal, i, all) => metal.loans[0].line.length === 37 && (i === 0 || metal.share <= all[i - 1].share)));
 
 // Five years of debt
@@ -148,21 +150,23 @@ for (const name of blank) {
 const hollow = run('debtLines().flatMap(({ ticker, years }) => years.filter(partOfYear).map((row) => `${ticker} ${row.year}`))');
 assert.ok(["29M 2021", "NEM 2025", "SFR 2022"].every((name) => hollow.includes(name)) && !hollow.includes("SCCO 2021") && !hollow.includes("FM 2024")); // Southern Copper's warning is about something else
 
-// Room before the limit, on the newest date in the data
-const room = Object.fromEntries(run("debtRoom(NEWEST_DATE)").map((row) => [row.ticker, row]));
-assert.equal(run("NEWEST_DATE"), "2026-06-30");
-assert.deepEqual(Object.keys(room), ["NIC", "FM", "29M", "CIA", "VALE", "EVN"]); // least room first
-const show = (row) => `${row.ratio.toFixed(2)} of ${row.limit.limit}`;
-assert.deepEqual(Object.values(room).map(show), ["3.19 of 3.5", "3.11 of 4.75", "0.82 of 2", "1.57 of 4", "1.22 of 4.5", "0.02 of 2.5"]);
+// Room before the limit. A fixed day, so these don't change each time data.js is made
+const TODAY = "2027-01-01";
+assert.match(run("BUILD_DATE"), /^\d{4}-\d{2}-\d{2}$/);
+const limitRow = (ticker, date) => run(`[limitOn("${ticker}", "${date}")].map((row) => row && [row.limit, row.applies_from])`)[0];
+assert.deepEqual(limitRow("29M", "2026-06-30"), [2, "2026-12-31"]); // waived until then, so the later one counts
+assert.deepEqual(limitRow("29M", TODAY), [2, "2026-12-31"]);
+assert.deepEqual(limitRow("NIC", "2026-03-31"), [2.5, ""]); // its old loans
+assert.deepEqual(limitRow("NIC", TODAY), [3.5, "2026-04"]); // replaced them, even though it's higher
+assert.deepEqual(limitRow("FM", TODAY), [3.5, "2027-07-01"]); // the limit now isn't published, and 4.75 has ended
+assert.deepEqual(limitRow("CIA", TODAY), [3.5, "2027-07-01"]); // 4 applies now, but a lower one is coming. The first 3.5 was replaced
+assert.equal(limitRow("BHP", TODAY), null);
+assert.deepEqual(["2026-12-31", "2027-07-01", "2026-04"].map((date) => run(`startName("${date}")`)), ["31 December 2026", "July 2027", "April 2026"]);
+const room = Object.fromEntries(run(`debtRoom("${TODAY}")`).map((row) => [row.ticker, row]));
+assert.deepEqual(Object.values(room).map((row) => `${row.ticker} ${row.room.toFixed(0)}`), ["NIC 9", "FM 11", "CIA 55", "29M 59", "VALE 73", "EVN 99"]); // least room first
 assert.deepEqual(Object.values(room).filter((row) => row.onTotal).map((row) => row.ticker), ["VALE"]);
 assert.ok(Math.abs(room.VALE.ratio - 18879 / 15458) < 1e-9); // total debt / EBITDA
-const after = room.NIC.ratio / (1 - room.NIC.room); // if EBITDA falls by that much, the ratio is exactly at the limit
-assert.ok(Math.abs(after - 3.5) < 1e-9);
-assert.deepEqual(room.CIA.limit.later.map((row) => [row.applies_from, row.limit]), [["2027-04-01", null], ["2027-07-01", 3.5]]);
-assert.deepEqual(room["29M"].limit.later, []); // its later limit is the same, not lower
-assert.equal(run('limitOn("BHP", NEWEST_DATE) === undefined'), true);
-const autumn = run('debtRoom("2026-11-30")'); // First Quantum's limit is blank by then
-assert.deepEqual([autumn[5].ticker, autumn[5].room, autumn[5].limit.limit, autumn[5].limit.later[0].limit], ["FM", null, null, 3.5]); // unclear goes last
+assert.ok(Math.abs(room.NIC.ratio / (1 - room.NIC.room / 100) - 3.5) < 1e-9); // if EBITDA falls by that much, the ratio is exactly at the limit
 for (const file of ["index.html", "app.js"]) assert.ok(!/breach/i.test(fs.readFileSync(`${__dirname}/${file}`, "utf8")), file); // these are my estimates, not the lenders' tests
 
 // Costs against price. Made-up rows first: only the same metal, year and unit can pair up
@@ -192,7 +196,8 @@ assert.deepEqual(run('PAIRS.filter((pair) => pair.name === "CIA iron ore")').map
 for (const [i, pair] of recent.entries()) if (i > 0 && recent[i - 1].commodity === pair.commodity) assert.ok(pair.room >= recent[i - 1].room, pair.name); // least room first
 assert.deepEqual(newest.filter((pair) => pair.year < 2025).map((pair) => `${pair.name} ${pair.year}`).sort(), ["BHP energy coal 2023", "FMG iron ore 2023", "LUN nickel 2024", "MMI bauxite 2021", "S32 steelmaking coal 2024", "SFR copper 2023"]);
 assert.deepEqual(newest.filter((pair) => pair.sold).map((pair) => pair.name).sort(), ["LUN nickel", "S32 nickel", "S32 steelmaking coal"]); // not BHP's coal, which sold other mines
-assert.deepEqual(run("costTitle(newestPairs())"), { title: "Newmont zinc has the least room, at 20%", sold: "South32 nickel had less, at 17%, but that mine has been sold." });
+assert.equal(run("costTitle()"), "Champion Iron's room fell from 69% to 33%");
+assert.deepEqual(run('["NEM", "FMG", "NIC"].map((ticker) => mainRoom(ticker)?.newest.name ?? null)'), ["NEM gold", null, null]); // not Newmont's zinc. Fortescue's pairs are too old, and Nickel Industries has none
 
 const words = Object.fromEntries(run("[...new Set(PAIRS.map((pair) => pair.cost_basis))].map((basis) => [basis, costWords(basis)])"));
 assert.equal(words["AISC, net of by-product credits"], "full running cost, after by-product sales");
@@ -242,6 +247,24 @@ assert.deepEqual(run("[1.26, 13.76, 2576.9].map(times)"), ["1.3x", "14x", "2,577
 assert.equal(run('shortNote("Debt", "PRINCIPAL ONLY. Excludes leases.")'), "");
 assert.equal(run('shortNote("Debt", "INCLUDES INTEREST. Notes 30 + other 409. Leaves out leases.")'), "<small>Debt: Notes 30 + other 409.</small>");
 assert.equal(run('shortNote("Debt", "PRINCIPAL ONLY. Excludes leases and the swaps.")'), "<small>Debt: Excludes leases and the swaps.</small>"); // says more than the page does
+
+// Who needs a closer look? Each side of every cut-off first
+const levels = (name, ...cases) => cases.map((values) => run(`${name}(${values.map(String).join(", ")})`));
+assert.deepEqual(levels("debtLevel", [3.01, 3.01], [3, 3], [1.51, 1.51], [1.5, 1.5], [0.4, 3.01], [-1, 3], [null, 9]), ["red", "amber", "amber", "clear", "amber", "clear", "grey"]);
+assert.deepEqual(levels("roomLevel", [24.9], [25], [49.9], [50], [undefined]), ["red", "amber", "amber", "clear", "grey"]); // no limit is never clear
+assert.deepEqual(levels("coverLevel", [1.49], [1.5], [2.49], [2.5], [undefined]), ["red", "amber", "amber", "clear", "clear"]); // nothing due is clear
+assert.deepEqual(levels("priceLevel", [24.9, 0], [25, 19.9], [25, 20], [90, -30], [undefined, undefined]), ["red", "clear", "amber", "clear", "grey"]);
+const result = (...names) => run(`verdict(${JSON.stringify(names)})`).words;
+assert.deepEqual([result("red"), result("amber", "amber"), result("amber", "clear"), result("clear", "grey")], ["Closer look", "Closer look", "Watch", ""]);
+
+// Then the real miners, worked out separately
+const closer = run(`closerLook("${TODAY}")`);
+assert.deepEqual(closer.map((row) => `${row.ticker} ${Object.values(row.levels).join(" ")}: ${row.words}`), [ // debt, room, cover, price room
+  "NIC red red amber grey: Closer look", "FM red red clear clear: Closer look", "MMI amber grey red grey: Closer look", "CIA amber clear clear amber: Closer look",
+  "29M clear clear amber grey: Watch", "MIN amber grey clear grey: Watch",
+]);
+assert.equal(run(`closerTitle(closerLook("${TODAY}"))`), "4 of 25 miners need a closer look");
+assert.equal(run('closerTitle([{ words: "Closer look" }, { words: "Watch" }])'), "1 of 25 miners needs a closer look");
 
 // Every name app.js fills in is on the page
 const html = fs.readFileSync(`${__dirname}/index.html`, "utf8");

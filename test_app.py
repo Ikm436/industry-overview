@@ -1,5 +1,6 @@
 """Run: .venv/bin/python -m pytest"""
 import json
+import re
 import runpy
 import shutil
 import subprocess
@@ -214,7 +215,9 @@ def test_tables_have_readable_headings():
 
 def test_web_figures_are_up_to_date():
     build_data = runpy.run_path("web/build_data.py")
-    assert build_data["OUTPUT"].read_text(encoding="utf-8") == build_data["build"]()  # if not, run: python web/build_data.py
+    saved = build_data["OUTPUT"].read_text(encoding="utf-8")
+    day = re.search(r'BUILD_DATE = "(.+)"', saved)[1]  # the same day, or this would fail every morning
+    assert saved == build_data["build"](day)  # if not, run: python web/build_data.py
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs Node.js")
