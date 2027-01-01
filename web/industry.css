@@ -30,7 +30,7 @@ body[data-page="industry"] {
 .jump [aria-current="true"] { font-weight: 500; box-shadow: 0 2px 0 var(--grey1); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 26px var(--side) 0; }
 .chips button { display: flex; flex: none; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 20px; background: none; color: var(--text); font: inherit; font-weight: 500; cursor: pointer; }
-.chips button:hover { background: var(--soft); }
+.chips button:not([aria-pressed="true"]):hover { background: var(--soft); }
 .chips [aria-pressed="true"] { border-color: var(--text); background: var(--text); color: var(--page); }
 .chips i { border-radius: 50%; }
 

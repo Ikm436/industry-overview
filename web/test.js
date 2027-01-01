@@ -399,6 +399,11 @@ const drawn = run("[...new Set([...MARKETS.map((market) => market.commodity), ..
 for (const colour of drawn) assert.ok(styles.includes(`${colour.slice(4, -1)}: light-dark(`), colour);
 
 // Every name app.js fills in is on the page
+// A picked button keeps its own background under the mouse, or its name could disappear. Hover rules either skip it with :not, or use the same colour
+for (const [, group, colour] of styles.matchAll(/^(\S+) button:hover \{ background: ([^;]+);/gm)) {
+  const picked = styles.split("\n").find((line) => line.startsWith(`${group} [aria-pressed="true"] {`));
+  assert.ok(picked?.includes(`background: ${colour};`), `${group} changes the picked button's background on hover`);
+}
 const html = fs.readFileSync(`${__dirname}/index.html`, "utf8");
 const names = [...fs.readFileSync(`${__dirname}/app.js`, "utf8").matchAll(/fill\("([^"]+)"/g)].map((match) => match[1]);
 assert.ok(names.length > 20);
