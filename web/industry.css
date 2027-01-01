@@ -198,6 +198,41 @@ body[data-page="industry"] {
 .trend { --ink: var(--metal); stroke: var(--ink); stroke-width: 2px; }
 .trend circle { fill: var(--ink); stroke-width: 1px; outline: none; }
 
+/* Loans made at high prices, mine spending cover, and how much debt is safe */
+.plot { display: block; width: calc(100% - 34px); margin-left: 34px; overflow: visible; outline: none; }
+#loans { width: calc(100% - 34px - 118px); } /* the names hang out to the right */
+#safe { width: calc(100% - 34px - 90px); }
+.plot svg { overflow: visible; }
+.plot path { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.plot text { stroke: var(--page); stroke-width: 4px; paint-order: stroke; }
+.plot [data-metal], .stick { transition: opacity 0.3s; }
+.shade { fill: var(--grey4); opacity: 0.5; }
+.edge { stroke: var(--text); stroke-width: 1.5px; }
+.known { stroke: var(--grey3); stroke-width: 1.5px; }
+.picked .known { stroke: var(--grey1); }
+.soon { stroke: var(--metal); stroke-width: 2px; stroke-dasharray: 1 5; }
+.met { stroke: var(--metal); stroke-width: 6px; }
+.side path { stroke: var(--metal); stroke-width: 1.5px; }
+.mark { display: none; fill: var(--metal); stroke: var(--text); stroke-width: 2px; pointer-events: none; }
+.mark.on { display: block; }
+.met-key { width: 24px; height: 6px; background: var(--grey1); }
+.soon-key { width: 24px; height: 0; border-top: 2px dotted var(--grey1); border-radius: 0; }
+.stick { stroke: var(--metal); stroke-width: 2.5px; }
+.stick rect { fill: transparent; stroke: none; }
+.stick:hover rect { fill: var(--text); opacity: 0.08; }
+.stick .now { fill: var(--page); }
+.stick .after { fill: var(--metal); }
+.stick path { stroke-width: 2px; }
+.stick.trouble .after { stroke: var(--red); }
+.arrow-key { border-radius: 0; background: var(--grey1); clip-path: polygon(50% 10%, 100% 90%, 0 90%); }
+#safe svg > path { stroke: var(--metal); stroke-width: 2.5px; }
+#safe circle { fill: var(--page); stroke: var(--metal); stroke-width: 2.5px; }
+#safe .fits { fill: var(--metal); }
+#safe .client-dot { fill: var(--text); stroke: var(--page); }
+.client-line { stroke: var(--grey2); stroke-dasharray: 2 4; }
+.client-key { border-radius: 50%; background: var(--text); }
+.key3 a { color: inherit; text-underline-offset: 3px; }
+
 /* Futures. Everything is drawn twice, and the red copy only shows under the line */
 
 #industry-page .gr > .client { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 60px; }
@@ -266,6 +301,8 @@ body[data-page="industry"] {
   #industry-page .short > :nth-child(n + 5):not(.picked) { display: none; } /* phones start with 4 */
   #industry-page .gr > .client { gap: 6px 24px; }
   #future { height: 250px; }
+  .met { stroke-width: 4px; }
+  .known, .soon { stroke-width: 1px; }
   #industry-page #future .big { font-size: 56px; }
   #future-metals button { min-height: 44px; }
   #future-metals { gap: 0; }

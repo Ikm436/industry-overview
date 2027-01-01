@@ -25,9 +25,12 @@ const OTHER_COLOUR = "#88868e"; // lead, manganese and uranium
 
 // ---------- Working out the numbers ----------
 
+// Each company's own rows, so finding one doesn't search every company
+const ROWS = Object.fromEntries(Object.keys(COMPANIES).map((ticker) => [ticker, DATA.filter((row) => row.ticker === ticker)]));
+
 // Rows where every column matches, e.g. find({ ticker: "BHP", metric: "revenue" })
 function find(filters) {
-  return DATA.filter((row) => Object.keys(filters).every((column) => row[column] === filters[column]));
+  return (ROWS[filters.ticker] ?? DATA).filter((row) => Object.keys(filters).every((column) => row[column] === filters[column]));
 }
 
 // One number, or null if it wasn't published
@@ -145,6 +148,10 @@ function withoutWorldFigures() {
   for (const market of MARKETS) names.delete(market.commodity);
   return [...names].filter((name) => output(name).length > 0).sort();
 }
+// The miners that produce a metal, or all of them
+const minersOf = (commodity) => (commodity === "all" ? Object.keys(COMPANIES) : output(commodity).map((row) => row.ticker));
+const ofMetal = (rows, commodity) => { const tickers = minersOf(commodity); return rows.filter((row) => tickers.includes(row.ticker)); };
+const minerWord = (commodity, count) => `${commodity === "all" ? "" : `${commodity} `}${count === 1 ? "miner" : "miners"}`; // "copper miners"
 const ranking = () => newestBy("ticker", find({ metric: "ebitda_margin" })).sort((a, b) => b.value - a.value);
 
 const SIZE = 8.5; // bigger number, bigger circles
@@ -189,9 +196,12 @@ const priceTitle = (strip) => `${capitalise(strip.commodity)} is ${strip.now.toF
 
 const SLUMP = 0.75; // a deep slump is a year that averages 25% or more below the start
 
+// The average price of a number of months, up to and including this one
+const averageTo = (prices, end, months) => prices.slice(end - months + 1, end + 1).reduce((sum, row) => sum + row.price, 0) / months;
+
 // One loan for every month that has 12 months of prices before it and enough years after it
 function loans(prices, years) {
-  const average = (end) => prices.slice(end - 11, end + 1).reduce((sum, row) => sum + row.price, 0) / 12; // the 12 months up to this one
+  const average = (end) => averageTo(prices, end, 12);
   const list = [];
   for (let start = 11; start + years * 12 < prices.length; start++) {
     const line = []; // the average each month, compared with the start: 1 is the same, 0.75 is 25% lower
@@ -215,8 +225,44 @@ function slumps(history, years) {
 }
 
 // "Deep slumps hit 49% of 5-year iron ore loans and 45% of nickel loans"
-function slumpTitle([first, second], years) {
+function slumpTitle(metals, years, commodity = "all") {
+  const picked = metals.find((metal) => metal.commodity === commodity);
+  if (picked) return `Deep slumps hit ${picked.share.toFixed(0)}% of ${years}-year ${commodity} loans`;
+  const [first, second] = metals;
   return `Deep slumps hit ${first.share.toFixed(0)}% of ${years}-year ${first.commodity} loans and ${second.share.toFixed(0)}% of ${second.commodity} loans`;
+}
+
+const HIGH = 1.5; // times its ten-year average. A loan made at this or more was made at a high price
+
+// Every month with ten years of prices behind it: the price against that ten-year average, and whether a 5-year loan made then met a deep slump.
+// slump is null if the 5 years aren't over. Here a loan starts from that one month's price, not from a 12-month average like the chart above
+function pricedLoans(prices) {
+  const list = [];
+  for (let i = 119; i < prices.length; i++) {
+    const { month, price } = prices[i];
+    const years = [1, 2, 3, 4, 5].map((year) => i + year * 12); // the last month of each year
+    const slump = years[4] < prices.length ? years.some((end) => averageTo(prices, end, 12) <= price * SLUMP) : null;
+    list.push({ month, ratio: price / averageTo(prices, i, 120), slump });
+  }
+  return list;
+}
+
+const LOANS = HISTORY.map(({ commodity, prices }) => ({ commodity, months: pricedLoans(prices) }));
+
+// How many loans were made between two price levels, and how many of them met a deep slump
+function countLoans(commodity, from, to) {
+  const months = LOANS.filter((metal) => commodity === "all" || metal.commodity === commodity).flatMap((metal) => metal.months);
+  const made = months.filter((row) => row.slump !== null && row.ratio >= from && row.ratio < to);
+  return { all: made.length, hit: made.filter((row) => row.slump).length };
+}
+
+// "48% of loans made at high prices met a deep slump, against 7% at low prices"
+function loanTitle(commodity) {
+  const high = countLoans(commodity, HIGH, Infinity);
+  const low = countLoans(commodity, 0, 1);
+  if (commodity !== "all") return high.all === 0 ? `No ${commodity} loan was made at a high price` : `${capitalise(commodity)}: ${high.hit} of ${high.all} loans made at high prices met a deep slump`;
+  const share = ({ hit, all }) => `${((hit / all) * 100).toFixed(0)}%`;
+  return `${share(high)} of loans made at high prices met a deep slump, against ${share(low)} at low prices`;
 }
 
 const GUIDE = CUT_OFFS.debt.red;
@@ -230,7 +276,10 @@ function debtLines() {
   });
 }
 
-const debtTitle = (lines) => `${lines.filter((line) => line.over).length} of ${lines.length} miners went over ${GUIDE}x in five years`;
+function debtTitle(lines, commodity = "all") {
+  const over = lines.filter((line) => line.over).length;
+  return over === 0 ? `No ${commodity} miner went over ${GUIDE}x in five years` : `${over} of ${lines.length} ${minerWord(commodity, lines.length)} went over ${GUIDE}x in five years`;
+}
 const partOfYear = (row) => row.warning.includes("part of the year"); // EBITDA has only some months of a mine it bought or sold
 const mainMetal = (ticker) => revenueSplit(ticker).parts[0].name;
 
@@ -254,6 +303,12 @@ function debtRoom(date) {
     rows.push({ ticker, year, ratio, onTotal, limit, room: (1 - ratio / limit.limit) * 100 });
   }
   return rows.sort((a, b) => a.room - b.room);
+}
+
+// "Nickel Industries has only 9% room before its limit"
+function roomTitle(commodity) {
+  const [least] = ofMetal(debtRoom(BUILD_DATE), commodity);
+  return least ? `${COMPANIES[least.ticker]} has ${least.room < CUT_OFFS.room.amber ? "only " : ""}${least.room.toFixed(0)}% room before its limit` : `No ${commodity} miner publishes a limit to compare`;
 }
 
 // Each miner's cost and price, only when the metal, year and unit all match. room is how far the price could fall before it only covers the cost, in %
@@ -359,11 +414,11 @@ function debtCover(miners) {
 }
 
 // "Every miner could cover the next year's debt, but 1 of 25 would need its undrawn bank loans"
-function coverTitle(miners) {
+function coverTitle(miners, commodity = "all") {
   const rows = debtCover(miners);
   const short = rows.filter((row) => row.cover < 1).length;
   const needLoans = rows.filter((row) => row.needsLoans && row.cover >= 1).length;
-  const start = short === 0 ? "Every miner could cover the next year's debt" : `${short} of ${miners.length} miners couldn't cover the next year's debt`;
+  const start = short === 0 ? `Every ${minerWord(commodity, 1)} could cover the next year's debt` : `${short} of ${miners.length} ${minerWord(commodity, miners.length)} couldn't cover the next year's debt`;
   if (needLoans === 0) return short === 0 ? `${start} with cash alone` : start;
   return `${start}, ${short === 0 ? "but" : "and"} ${needLoans} of ${miners.length} would need ${needLoans === 1 ? "its" : "their"} undrawn bank loans`;
 }
@@ -375,6 +430,12 @@ function debtSplit(miners) {
     const total = values.includes(null) ? null : values.reduce((a, b) => a + b);
     return { ...miner, total, shares: total ? values.map((value) => (value / total) * 100) : [] };
   }).filter((miner) => miner.total).sort((a, b) => b.shares[0] - a.shares[0]);
+}
+
+// "Metro Mining has 77% of its debt due within a year"
+function dueTitle(commodity) {
+  const [most] = debtSplit(ofMetal(DEBT_DUE, commodity));
+  return most ? `${COMPANIES[most.ticker]} has ${most.shares[0].toFixed(0)}% of its debt due within a year` : `No ${commodity} miner publishes when its debt falls due`;
 }
 
 const debtType = (miner) => (miner.debt_due_1y.note.startsWith("INCLUDES INTEREST") ? "includes interest" : "loan amount only");
@@ -395,10 +456,12 @@ function afterFall(ticker, fall) {
 
 const inTrouble = (fall) => Object.keys(COMPANIES).filter((ticker) => afterFall(ticker, fall).trouble);
 
+const ifFall = (fall) => `If prices ${fall === 0 ? "don't fall" : `fall ${fall}%`}`;
+
 // "If prices fall 20%, 5 of 25 miners are in trouble"
 function troubleTitle(fall) {
   const count = inTrouble(fall).length;
-  return `If prices ${fall === 0 ? "don't fall" : `fall ${fall}%`}, ${count} of ${Object.keys(COMPANIES).length} miners ${count === 1 ? "is" : "are"} in trouble`;
+  return `${ifFall(fall)}, ${count} of ${Object.keys(COMPANIES).length} miners ${count === 1 ? "is" : "are"} in trouble`;
 }
 
 // "Iron ore: 2 of its miners are in trouble": the metal with the most, all of them if they tie, or only the picked one
@@ -453,12 +516,44 @@ function fallToLine(ticker) {
   return netDebt > 0 ? ((ebitda - netDebt / GUIDE) / revenue) * 100 : null;
 }
 
+// How many times a miner's cash flow would cover its mine spending after a price fall. Below 1 it can't pay for it
+function spendingCover(ticker, fall) {
+  const year = latestYear(ticker);
+  return (get(ticker, "operating_cash_flow", year) - (fall / 100) * get(ticker, "revenue", year)) / get(ticker, "capex", year);
+}
+
+// "If prices fall 20%, 14 of 25 miners can't cover their mine spending"
+function spendingTitle(fall, commodity) {
+  const miners = minersOf(commodity);
+  const short = miners.filter((ticker) => spendingCover(ticker, fall) < 1).length;
+  if (short === 0) return `${ifFall(fall)}, every ${minerWord(commodity, 1)} can cover its mine spending`;
+  return `${ifFall(fall)}, ${short} of ${miners.length} ${minerWord(commodity, miners.length)} can't cover ${short === 1 ? "its" : "their"} mine spending`;
+}
+
+// How far each metal's average price over the newest 12 months would fall to reach its bad price. 0.31 is 31%
+function badFall(commodity) {
+  const { prices } = HISTORY.find((metal) => metal.commodity === commodity);
+  return 1 - PRICES.find((metal) => metal.commodity === commodity).bad_price / averageTo(prices, prices.length - 1, 12);
+}
+
+// The most debt / EBITDA a client can have and still be at the line once the price is bad. Never below zero
+const safeDebt = (commodity, margin) => Math.max(0, GUIDE * (1 - badFall(commodity) / (margin / 100)));
+
+// "At bad prices, the example client fits 1 of 7 metals"
+function safeTitle(margin, debt, commodity) {
+  if (commodity === "all") return `At bad prices, the example client fits ${MARKETS.filter((market) => debt <= safeDebt(market.commodity, margin)).length} of ${MARKETS.length} metals`;
+  const room = safeDebt(commodity, margin) - debt;
+  return `At a bad ${commodity} price, the example client ${room >= 0 ? `has ${room.toFixed(1)}x of room` : `owes ${(-room).toFixed(1)}x too much`}`;
+}
+
 // Every miner with net debt, smallest fall first
 const falls = () => Object.keys(COMPANIES).map((ticker) => ({ ticker, fall: fallToLine(ticker) })).filter((row) => row.fall !== null).sort((a, b) => a.fall - b.fall);
 
 // "Champion Iron reaches 3x if prices fall 13.5%": the first one that isn't over already
-function fallTitle() {
-  const next = falls().find((row) => row.fall >= 0);
+function fallTitle(commodity = "all") {
+  const rows = ofMetal(falls(), commodity);
+  const next = rows.find((row) => row.fall >= 0);
+  if (!next) return rows.length ? `Every ${commodity} miner with net debt is already over ${GUIDE}x` : `No ${commodity} miner has net debt`;
   return `${COMPANIES[next.ticker]} reaches ${GUIDE}x if prices fall ${next.fall.toFixed(1)}%`;
 }
 
@@ -534,6 +629,14 @@ function startNote(commodity, prices) {
   return below >= 10 ? `${capitalise(commodity)} starts ${below.toFixed(0)}% below its 12-month average` : "";
 }
 
+// "Silver goes over 3x most often", or "Copper goes over 3x in 45%, 4th of 7 metals". shares has one row per metal, highest first
+function oftenTitle(shares, commodity) {
+  const place = shares.findIndex((row) => row.commodity === commodity);
+  if (place < 0) return `${capitalise(shares[0].commodity)} goes over ${GUIDE}x most often`;
+  const ending = ["st", "nd", "rd"][place] ?? "th";
+  return `${capitalise(commodity)} goes over ${GUIDE}x in ${shares[place].share.toFixed(0)}%, ${place + 1}${ending} of ${shares.length} metals`;
+}
+
 // The futures chart runs from 80% lower to 95% higher. 0 is the top and 100 the bottom
 const [FUTURE_TOP, FUTURE_BOTTOM] = [Math.log(1.95), Math.log(0.2)];
 const futureHeight = (times) => ((FUTURE_TOP - Math.log(times)) / (FUTURE_TOP - FUTURE_BOTTOM)) * 100;
@@ -584,9 +687,16 @@ function closerLook(date) {
 }
 
 // "4 of 25 miners need a closer look"
-function closerTitle(rows) {
-  const count = rows.filter((row) => row.words === "Closer look").length;
-  return `${count} of ${Object.keys(COMPANIES).length} miners ${count === 1 ? "needs" : "need"} a closer look`;
+function closerTitle(rows, commodity = "all") {
+  const count = ofMetal(rows, commodity).filter((row) => row.words === "Closer look").length;
+  const all = minersOf(commodity).length;
+  return count === 0 ? `No ${minerWord(commodity, 1)} needs a closer look` : `${count} of ${all} ${minerWord(commodity, all)} ${count === 1 ? "needs" : "need"} a closer look`;
+}
+
+// "Ramelius Resources has the best EBITDA margin, at 62%"
+function marginTitle(commodity) {
+  const [best] = ofMetal(ranking(), commodity);
+  return `${COMPANIES[best.ticker]} has the best EBITDA margin${commodity === "all" ? "" : ` of our ${commodity} miners`}, at ${best.value.toFixed(0)}%`;
 }
 
 
@@ -797,7 +907,6 @@ function drawPrices() {
   });
   const guide = (name, times, label, y) => line(name, times, 4, 95) + `<text class="middle" x="${scale(times)}%" y="${y}%">${label}</text>`;
   fill("strips", guide("normal", 1, "Mid-cycle", 2.4) + guide("double", 2, "2x", 99) + rows.join(""));
-  fill("prices-title", priceTitle(strips[0])); // strips runs from the highest, so this is the top one
   fill("prices-months", monthName(strips[0].newest.month));
 }
 
@@ -815,14 +924,13 @@ function showSlumps(years) {
   const draw = (name, loan) => `<path class="${name}" d="M${loan.line.map((times, month) => `${month} ${height(times)}`).join("L")}"/>`;
   const across = (name, times) => `<path class="${name}" d="M0 ${height(times)}H${years * 12}"/>`;
 
-  fill("slumps-title", slumpTitle(metals, years));
   fill("slumps", metals.map((metal) => {
     const some = metal.loans.filter((_, i) => i % 4 === 0); // every fourth line is enough to see the shape. The % counts them all
     const safe = some.filter((loan) => loan.lowest > SLUMP);
     const hit = some.filter((loan) => loan.lowest <= SLUMP);
     const share = `${metal.share.toFixed(0)}%`;
     const label = `${capitalise(metal.commodity)}: ${share} of loans hit a deep slump. The worst started in ${monthName(metal.worst.from)}, and its lowest year was ${((1 - metal.worst.lowest) * 100).toFixed(0)}% below the start`;
-    return `<li tabindex="0" data-note="${label}" style="--metal: ${tint(metal.commodity)}"><p><span>${capitalise(metal.commodity)}${metal.fullHistory ? "" : `<small>since ${metal.loans[0].from.slice(0, 4)}</small>`}</span><b>${share}</b></p>
+    return `<li tabindex="0" data-metal="${metal.commodity}" data-note="${label}" style="--metal: ${tint(metal.commodity)}"><p><span>${capitalise(metal.commodity)}${metal.fullHistory ? "" : `<small>since ${metal.loans[0].from.slice(0, 4)}</small>`}</span><b>${share}</b></p>
       <svg viewBox="0 0 ${years * 12} 100" preserveAspectRatio="none" role="img" aria-label="${label}">
       ${safe.map((loan) => draw("safe", loan)).join("")}${hit.map((loan) => draw("hit", loan)).join("")}${across("start", 1)}${across("limit", SLUMP)}${draw("worst", metal.worst)}</svg></li>`;
   }).join(""));
@@ -835,7 +943,6 @@ function drawFalls() {
   document.getElementById("falls").style.setProperty("--widest", widest);
   fill("falls", rows.map(({ ticker, fall }) => `<li tabindex="0" data-ticker="${ticker}" style="--metal: ${tint(mainMetal(ticker))}">${nameOf(ticker)}<b>${fall < 0 ? "Over now" : `${fall.toFixed(1)}%`}</b>
     <div class="bar"><div style="width: ${(Math.max(0, fall) / widest) * 100}%"></div><i class="slider-mark"></i></div></li>`).join(""));
-  fill("falls-title", fallTitle());
 }
 
 // "Champion Iron, FY26: net debt CAD 783.7m, EBITDA CAD 499.3m, revenue CAD 1,769.7m", then the ratio after the fall
@@ -893,7 +1000,6 @@ function drawDebt() {
   });
   const years = Array.from({ length: last - first + 1 }, (_, i) => `<text class="middle" x="${x(first + i)}" y="${tall + 22}">${fy(first + i)}</text>`);
   fill("debt", across("zero", 0) + across("guide", GUIDE) + miners.join("") + years.join("") + names.join(""));
-  fill("debt-title", debtTitle(lines));
   fill("over-key", `Went over ${GUIDE}x`);
 }
 
@@ -907,7 +1013,6 @@ function drawRoom() {
     return `<li tabindex="0" data-ticker="${ticker}" data-year="${year}" data-ratio="${ratio}" style="--metal: ${tint(mainMetal(ticker))}">${nameOf(ticker, `${ratio.toFixed(2)}x${onTotal ? " on total debt" : ""}, ${limitWords(limit)}`)}<b>${room.toFixed(0)}%</b>
       <div class="bar"><div style="width: ${place(ratio)}"></div><i class="${mark}" style="left: ${place(limit.limit)}"></i></div></li>`;
   }).join(""));
-  fill("room-title", `${COMPANIES[rows[0].ticker]} has only ${rows[0].room.toFixed(0)}% room before its limit`);
   fill("room-date", dayName(BUILD_DATE));
 }
 
@@ -937,10 +1042,15 @@ function moveAlong(event) {
   if (dot?.matches("circle")) dot.focus();
 }
 
-// Fades the miners that don't produce the picked metal
+// Fades the metals that aren't picked, and the miners that don't produce it
 function showMiners(commodity) {
-  for (const item of document.querySelectorAll("#debt [data-ticker], #room [data-ticker], #falls [data-ticker], .due [data-ticker], #closer [data-ticker]")) {
-    const makesIt = produces(item.dataset.ticker).some((row) => row.commodity === commodity);
+  for (const item of document.querySelectorAll("#slumps [data-metal], #loans [data-metal], #safe [data-metal]")) {
+    item.classList.toggle("picked", item.dataset.metal === commodity);
+    item.classList.toggle("dim", commodity !== "all" && item.dataset.metal !== commodity);
+  }
+  const makers = minersOf(commodity);
+  for (const item of document.querySelectorAll("#debt [data-ticker], #room [data-ticker], #falls [data-ticker], .due [data-ticker], #closer [data-ticker], #spending [data-ticker], #ranking [data-ticker]")) {
+    const makesIt = commodity !== "all" && makers.includes(item.dataset.ticker);
     item.classList.toggle("picked", makesIt);
     item.classList.toggle("dim", commodity !== "all" && !makesIt);
   }
@@ -971,7 +1081,6 @@ function drawCosts(commodity) {
     return `<li tabindex="0" data-ticker="${pair.ticker}" data-pair="${PAIRS.indexOf(pair)}" style="--metal: ${tint(pair.commodity)}">${nameOf(pair.ticker, `${pair.commodity}, ${costWords(pair.cost_basis)}`)}<b>${pair.room.toFixed(0)}%</b>
       <div class="bar"><i class="cost-room" style="left: ${Math.min(cost, place(100))}%; width: ${Math.abs(place(100) - cost)}%"></i><i class="cost-dot ${isFullCost(pair) ? "" : "hollow"}" style="left: ${cost}%"></i><i class="price-mark" style="left: ${place(100)}%"></i></div></li>`;
   }).join(""));
-  fill("costs-title", costTitle(commodity));
   fill("costs-sold", sold.length === 0 ? "" : `Mine since sold: ${sold.map((pair) => `${pairName(pair)} (${pair.room.toFixed(0)}% room)`).join(", ")}`);
   fill("costs-older", older.length === 0 ? "" : `No recent pair: ${older.map((pair) => `${pairName(pair)} (${fy(pair.year)}${pair.sold ? ", sold" : ""})`).join(", ")}.`);
   fill("costs-none", pairs.length ? "" : `No miner here publishes a recent cost and price for ${commodity}.`);
@@ -1013,7 +1122,6 @@ function drawTrends(commodity) {
       <text y="${tall + 18}">${fy(first)}</text><text x="100%" y="${tall + 18}" text-anchor="end">${fy(last)}</text></svg></li>`;
   }).join(""));
   document.getElementById("trends").classList.toggle("one", commodity !== "all");
-  fill("trends-title", trendTitle(commodity));
 }
 
 // The cost, price and full notes for a row or a dot. Nothing puts the lines back
@@ -1086,7 +1194,6 @@ function drawCloser() {
   ].map(([name, red, amber]) => [name, `${signs.red} ${red} ${signs.amber} ${amber}`]);
   fill("closer-tests", `<th scope="col">Miner</th>${tests.map(([name, rule]) => `<th scope="col">${name}<small>${rule}</small></th>`).join("")}`);
   fill("closer-rules", tests.map(([name, rule]) => `${name}: ${rule}`).join("<br>")); // a phone has no space for them above the grid
-  fill("closer-title", closerTitle(rows));
   fill("closer-rest", Object.keys(COMPANIES).length - rows.length);
 }
 
@@ -1100,7 +1207,6 @@ function drawDebtDue() {
     const bar = `<div style="width: ${cash}%"></div>${loans > 0 ? `<div class="second" style="width: ${loans}%"></div>` : ""}<i class="limit-mark" style="left: ${100 / MOST_COVER}%"></i>`;
     return dueRow(row, row.cashOnly ? ["cash only"] : [], times(row.cover), `Covers the debt due within a year ${times(row.cover)}`, bar);
   }).join(""));
-  fill("cover-title", coverTitle(DEBT_DUE));
   fill("cover-none", `Nothing due within a year: ${names(DEBT_DUE.filter((miner) => miner.debt_due_1y.value === 0))}.`);
 
   const periods = Object.values(PERIODS);
@@ -1112,8 +1218,171 @@ function drawDebtDue() {
   }).join(""));
   const unsplit = DEBT_DUE.filter((miner) => Object.keys(PERIODS).some((period) => miner[period].value === null));
   const noDebt = DEBT_DUE.filter((miner) => Object.keys(PERIODS).every((period) => miner[period].value === 0));
-  fill("due-title", `${COMPANIES[split[0].ticker]} has ${split[0].shares[0].toFixed(0)}% of its debt due within a year`);
   fill("due-none", `No debt: ${names(noDebt)}. Doesn't publish this split: ${names(unsplit)}.`);
+}
+
+const plotHeight = (computer, phone) => (matchMedia(PHONE).matches ? phone : computer);
+
+// Names down the right side of a chart, spread apart if they would touch, each with a thin line back to its own height
+function sideNames(rows) {
+  const inOrder = [...rows].sort((a, b) => a.y - b.y);
+  const heights = spread(inOrder.map((row) => row.y), 18);
+  return inOrder.map((row, i) => `<svg x="100%"><g class="side" data-metal="${row.commodity}" data-note="${row.note}" tabindex="0" role="img" aria-label="${row.note.replace("<small>", ". ").replace("</small>", "")}" style="--metal: ${tint(row.commodity)}">
+    <path d="M0 ${row.y}L12 ${heights[i]}"/><text class="strong" x="16" y="${heights[i] + 5}">${row.words}</text></g></svg>`).join("");
+}
+
+// Where a price level goes on the loans chart, in pixels from the top
+const loanLevels = logScale(LOANS.flatMap((metal) => metal.months.map((row) => row.ratio)));
+const loanY = (ratio, tall) => (1 - loanLevels(ratio) / 100) * tall;
+const monthNumber = (month) => Number(month.slice(0, 4)) * 12 + Number(month.slice(5)) - 1; // so months can be counted along the chart
+const FIRST_LOAN = Math.min(...LOANS.map((metal) => monthNumber(metal.months[0].month)));
+const LAST_LOAN = Math.max(...LOANS.map((metal) => monthNumber(metal.months[metal.months.length - 1].month)));
+
+// "Copper, May 2006: 2.9x its ten-year average. A loan made then met a deep slump", then the metal's own share
+function loanNote(commodity, { month, ratio, slump }) {
+  const { all, hit } = countLoans(commodity, HIGH, Infinity);
+  const then = slump === null ? "Too soon to know about a loan made then" : `A loan made then ${slump ? "met a deep slump" : "met no deep slump"}`;
+  return `${capitalise(commodity)}, ${monthName(month)}: ${ratio.toFixed(2)}x its ten-year average. ${then}<small>${capitalise(commodity)} loans made at high prices: ${hit} of ${all} (${((hit / all) * 100).toFixed(0)}%) met one</small>`;
+}
+
+// One line per metal: grey, then dots where it's too soon to know, with the slumps drawn thick on top
+function drawLoans() {
+  const tall = plotHeight(420, 230);
+  const span = LAST_LOAN - FIRST_LOAN;
+  const spot = (row) => `${monthNumber(row.month) - FIRST_LOAN} ${loanY(row.ratio, tall).toFixed(1)}`;
+  const path = (name, rows) => (rows.length ? `<path class="${name}" d="M${rows.map(spot).join("L")}${rows.length === 1 ? "h0" : ""}"/>` : "");
+  const lines = LOANS.map(({ commodity, months }) => {
+    const known = months.filter((row) => row.slump !== null);
+    const runs = []; // months next to each other that all met a slump
+    months.forEach((row, i) => {
+      if (row.slump && months[i - 1]?.slump) runs[runs.length - 1].push(row);
+      else if (row.slump) runs.push([row]);
+    });
+    return { grey: `<g data-metal="${commodity}">${path("known", known)}</g>`, colour: `<g data-metal="${commodity}" style="--metal: ${tint(commodity)}">${path("soon", months.slice(known.length - 1))}${runs.map((run) => path("met", run)).join("")}</g>` };
+  });
+  const across = (name, ratio, words) => `<line class="${name}" x2="100%" y1="${loanY(ratio, tall)}" y2="${loanY(ratio, tall)}"/><text x="-8" y="${loanY(ratio, tall) + 5}" text-anchor="end">${words}</text>`;
+  const years = [2000, 2010, 2020].map((year) => `<text class="middle" x="${((year * 12 - FIRST_LOAN) / span) * 100}%" y="${tall + 20}">${year}</text>`);
+  const ends = LOANS.map(({ commodity, months }) => {
+    const newest = months[months.length - 1];
+    return { commodity, y: loanY(newest.ratio, tall), words: `${capitalise(commodity)} ${newest.ratio.toFixed(1)}x`, note: loanNote(commodity, newest) };
+  });
+  document.getElementById("loans").style.height = `${tall + 26}px`;
+  fill("loans", `<rect class="shade" width="100%" height="${loanY(HIGH, tall)}"/>${across("start", 1, "1x")}${across("zero", 2, "2x")}
+    <svg width="100%" height="${tall}" viewBox="0 0 ${span} ${tall}" preserveAspectRatio="none">${lines.map((line) => line.grey).join("")}${lines.map((line) => line.colour).join("")}</svg>
+    ${across("edge", HIGH, `${HIGH}x`)}<text class="strong" x="10" y="${loanY(HIGH, tall) - 10}">High</text>${years.join("")}${sideNames(ends)}<circle class="mark" r="5"/>`);
+}
+
+// The line nearest to the mouse or finger, in the month it is over. A name on the right has its words already
+function describeLoan(event) {
+  const chart = document.getElementById("loans");
+  const mark = chart.querySelector(".mark");
+  mark.classList.remove("on");
+  const name = event?.target.closest("[data-note]");
+  if (name) return [name, name.dataset.note];
+  if (!event || event.type === "focusin") return undefined;
+  const box = chart.getBoundingClientRect();
+  const month = FIRST_LOAN + Math.round(((event.clientX - box.left) / box.width) * (LAST_LOAN - FIRST_LOAN));
+  const tall = plotHeight(420, 230);
+  const far = (point) => Math.abs(loanY(point.row.ratio, tall) - (event.clientY - box.top));
+  const points = LOANS.filter((metal) => pickedMetal() === "all" || metal.commodity === pickedMetal())
+    .map(({ commodity, months }) => ({ commodity, row: months[month - monthNumber(months[0].month)] })).filter((point) => point.row);
+  if (points.length === 0) return undefined;
+  const nearest = points.reduce((a, b) => (far(b) < far(a) ? b : a));
+  mark.setAttribute("cx", `${((month - FIRST_LOAN) / (LAST_LOAN - FIRST_LOAN)) * 100}%`);
+  mark.setAttribute("cy", loanY(nearest.row.ratio, tall));
+  mark.style.setProperty("--metal", tint(nearest.commodity));
+  mark.classList.add("on");
+  return [mark, loanNote(nearest.commodity, nearest.row)];
+}
+
+const [MOST_SPENDING, LEAST_SPENDING] = [4, -2]; // the chart stops here, and an arrow marks anything further
+
+// One stick per miner, from its cover today to its cover after the slider's price fall
+function drawSpending() {
+  const fall = sliderFall();
+  const tall = plotHeight(330, 210);
+  const y = (cover) => ((MOST_SPENDING - Math.min(MOST_SPENDING, Math.max(LEAST_SPENDING, cover))) / (MOST_SPENDING - LEAST_SPENDING)) * tall;
+  const all = Object.keys(COMPANIES).map((ticker) => ({ ticker, metal: mainMetal(ticker), now: spendingCover(ticker, 0), after: spendingCover(ticker, fall) }));
+  const size = (metal) => all.filter((row) => row.metal === metal).length;
+  const group = (row) => (size(row.metal) > 2 ? row.metal : "other"); // one or two sticks are too narrow for a name
+  const groups = [...new Set(all.map(group))].sort((a, b) => metalOrder(a) - metalOrder(b));
+  const rows = groups.flatMap((name) => all.filter((row) => group(row) === name).sort((a, b) => b.after - a.after));
+  const wide = 100 / rows.length; // %
+  const point = (name, cover) => {
+    if (cover > MOST_SPENDING) return `<path class="${name}" d="M-5 9L0 1L5 9Z"/>`; // an arrow up
+    if (cover < LEAST_SPENDING) return `<path class="${name}" d="M-5 ${tall - 9}L0 ${tall - 1}L5 ${tall - 9}Z"/>`; // and down
+    return `<circle class="${name}" cy="${y(cover)}" r="5"/>`;
+  };
+  const sticks = rows.map(({ ticker, metal, now, after }, i) => {
+    const note = spendingNote(ticker, fall);
+    return `<svg x="${(i + 0.5) * wide}%"><g class="stick" data-ticker="${ticker}" data-note="${note}" tabindex="0" role="img" aria-label="${note.replace("<small>", ". ").replace("</small>", "")}" style="--metal: ${tint(metal)}">
+      <rect x="-9" width="18" height="${tall}"/><line y1="${y(now)}" y2="${y(after)}"/>${point("now", now)}${point("after", after)}</g></svg>`;
+  });
+  let from = 0;
+  const names = groups.map((name) => {
+    const count = rows.filter((row) => group(row) === name).length;
+    const words = `<text class="middle strong" x="${(from + count / 2) * wide}%" y="${tall + 20}">${capitalise(name)}</text>${from ? `<line class="zero" x1="${from * wide}%" x2="${from * wide}%" y2="${tall}"/>` : ""}`;
+    from += count;
+    return words;
+  });
+  const label = (cover) => `<text x="-8" y="${y(cover) + 5}" text-anchor="end">${cover < 0 ? "−" : ""}${Math.abs(cover)}x</text>`;
+  document.getElementById("spending").style.height = `${tall + 26}px`;
+  fill("spending", `<rect class="shade" y="${y(1)}" width="100%" height="${tall - y(1)}"/>${names.join("")}<line class="edge" x2="100%" y1="${y(1)}" y2="${y(1)}"/>
+    ${[3, 1, -1].map(label).join("")}<text x="8" y="${tall - 10}">Can't cover it</text>${sticks.join("")}`);
+  fill("spending-after", fall === 0 ? "No price fall" : `Prices ${fall}% lower`);
+}
+
+// "Champion Iron, FY26: cash flow CAD 435.9m, mine spending CAD 395.4m. Cover 1.1x", then after the price fall
+function spendingNote(ticker, fall) {
+  const year = latestYear(ticker);
+  const money = (metric) => amount({ value: get(ticker, metric, year), unit: currency(ticker) });
+  const cover = (size) => `${spendingCover(ticker, size).toFixed(1).replace("-", "−")}x`;
+  return `${COMPANIES[ticker]}, ${fy(year)}: cash flow ${money("operating_cash_flow")}, mine spending ${money("capex")}. Cover ${cover(0)}${fall ? `<small>If prices fall ${fall}%: ${cover(fall)}</small>` : ""}`;
+}
+
+// "Copper at a 50% margin: 1.17x at most. Its bad price is 9,272 USD per t, 31% below the last 12 months"
+function safeNote(commodity, margin) {
+  const { price_unit } = MARKETS.find((market) => market.commodity === commodity);
+  const bad = PRICES.find((metal) => metal.commodity === commodity).bad_price;
+  return `${capitalise(commodity)} at a ${margin}% margin: ${safeDebt(commodity, margin).toFixed(2)}x at most<small>Its bad price is ${bad.toLocaleString("en")} ${price_unit}, ${(badFall(commodity) * 100).toFixed(0)}% below the last 12 months</small>`;
+}
+
+const [LOW_MARGIN, HIGH_MARGIN] = [20, 80]; // the same as the slider
+const safeHeight = () => plotHeight(330, 210);
+const safeY = (debt) => (1 - debt / GUIDE) * safeHeight();
+
+// The most debt each metal can carry at any margin, with the example client as a dot
+function drawSafe(margin, debt) {
+  const tall = safeHeight();
+  const x = (percent) => ((percent - LOW_MARGIN) / (HIGH_MARGIN - LOW_MARGIN)) * 100;
+  const margins = Array.from({ length: HIGH_MARGIN - LOW_MARGIN + 1 }, (_, i) => LOW_MARGIN + i);
+  const curves = MARKETS.map(({ commodity }) => `<path data-metal="${commodity}" style="--metal: ${tint(commodity)}" d="M${margins.map((percent) => `${x(percent)} ${safeY(safeDebt(commodity, percent)).toFixed(1)}`).join("L")}"/>`);
+  const dots = MARKETS.map(({ commodity }) => `<circle class="${debt <= safeDebt(commodity, margin) ? "fits" : ""}" data-metal="${commodity}" style="--metal: ${tint(commodity)}" cx="${x(margin)}%" cy="${safeY(safeDebt(commodity, margin))}" r="4.5"/>`);
+  const ends = MARKETS.map(({ commodity }) => ({ commodity, y: safeY(safeDebt(commodity, HIGH_MARGIN)), words: capitalise(commodity), note: safeNote(commodity, margin) }));
+  const level = (times) => `<line class="${times ? "zero" : "start"}" x2="100%" y1="${safeY(times)}" y2="${safeY(times)}"/><text x="-8" y="${safeY(times) + 5}" text-anchor="end">${times}x</text>`;
+  const left = x(margin) > 45; // which side of its dot the client's name fits on
+  document.getElementById("safe").style.height = `${tall + 26}px`;
+  fill("safe", `${[0, 1, 2, 3].map(level).join("")}<line class="client-line" x1="${x(margin)}%" x2="${x(margin)}%" y2="${tall}"/>
+    <svg width="100%" height="${tall}" viewBox="0 0 100 ${tall}" preserveAspectRatio="none">${curves.join("")}</svg>${dots.join("")}${sideNames(ends)}
+    <circle class="client-dot" cx="${x(margin)}%" cy="${safeY(debt)}" r="8"/><text class="strong" x="${x(margin)}%" dx="${left ? -15 : 15}" y="${safeY(debt) + 5}" text-anchor="${left ? "end" : "start"}">Example client</text>
+    ${[20, 40, 60, 80].map((percent) => `<text class="middle" x="${x(percent)}%" y="${tall + 20}">${percent}%</text>`).join("")}`);
+  showMiners(pickedMetal()); // the new curves need fading again
+  fill("safe-title", safeTitle(margin, debt, pickedMetal()));
+  fill("safe-client", `${margin}% margin, ${debt.toFixed(1)}x debt`);
+}
+
+// The curve nearest to the mouse or finger, at the margin it is over
+function describeSafe(event) {
+  const name = event?.target.closest("[data-note]");
+  if (name) return [name, name.dataset.note];
+  if (!event || event.type === "focusin") return undefined;
+  const chart = document.getElementById("safe");
+  const box = chart.getBoundingClientRect();
+  const margin = Math.round(LOW_MARGIN + ((event.clientX - box.left) / box.width) * (HIGH_MARGIN - LOW_MARGIN));
+  if (margin < LOW_MARGIN || margin > HIGH_MARGIN) return undefined;
+  const far = (commodity) => Math.abs(safeY(safeDebt(commodity, margin)) - (event.clientY - box.top));
+  const metals = MARKETS.map((market) => market.commodity).filter((commodity) => pickedMetal() === "all" || commodity === pickedMetal());
+  return [chart, safeNote(metals.reduce((a, b) => (far(b) < far(a) ? b : a)), margin)];
 }
 
 const futures = {}; // each metal's 10,000, once they have run
@@ -1148,6 +1417,7 @@ function showFutures() {
   const [margin, debt] = ["margin", "client-debt"].map((id) => Number(document.getElementById(id).value));
   fill("margin-now", `${margin}%`);
   fill("client-debt-now", `${debt.toFixed(1)}x`);
+  drawSafe(margin, debt);
   const line = clientLine(margin, debt);
   const cut = futureHeight(line);
 
@@ -1188,8 +1458,9 @@ function showFutures() {
   fill("future-title", futureTitle(future, share));
 
   const ran = Object.entries(futures).map(([commodity, row]) => ({ commodity, share: overLine(row, line) })).sort((a, b) => b.share - a.share);
-  fill("future-metals-title", `${capitalise(ran[0].commodity)} goes over ${GUIDE}x most often`);
-  fill("future-metals-why", startNote(ran[0].commodity, HISTORY.find((row) => row.commodity === ran[0].commodity).prices));
+  const about = pickedMetal() === "all" ? ran[0].commodity : pickedMetal();
+  fill("future-metals-title", oftenTitle(ran, pickedMetal()));
+  fill("future-metals-why", startNote(about, HISTORY.find((row) => row.commodity === about).prices));
 }
 
 // Who produces the picked metal, under More detail
@@ -1202,9 +1473,29 @@ function showOutput(commodity) {
   fill("output", rows.map((row) => `<li style="--metal: ${tint(commodity)}">${nameOf(row.ticker, fy(row.year))}<b>${withCommas(row.value)}</b><div class="bar"><div style="width: ${(row.value / rows[0].value) * 100}%"></div></div></li>`).join(""));
 }
 
+// Every heading that depends on the picked metal but not on a slider
+function showHeadings() {
+  const commodity = pickedMetal();
+  const strips = priceStrips(PRICES); // the highest first
+  const years = Number(document.querySelector("#slump-years [aria-pressed=true]").value);
+  fill("prices-title", priceTitle(strips.find((strip) => strip.commodity === commodity) ?? strips[0]));
+  fill("closer-title", closerTitle(closerLook(BUILD_DATE), commodity));
+  fill("loans-title", loanTitle(commodity));
+  fill("slumps-title", slumpTitle(slumps(HISTORY, years), years, commodity));
+  fill("falls-title", fallTitle(commodity));
+  fill("costs-title", costTitle(commodity));
+  fill("trends-title", trendTitle(commodity));
+  fill("debt-title", debtTitle(ofMetal(debtLines(), commodity), commodity));
+  fill("room-title", roomTitle(commodity));
+  fill("cover-title", coverTitle(ofMetal(DEBT_DUE, commodity), commodity));
+  fill("due-title", dueTitle(commodity));
+  fill("margin-title", marginTitle(commodity));
+}
+
 function showCommodity(commodity) {
   for (const button of document.querySelectorAll("#commodities button")) button.setAttribute("aria-pressed", button.value === commodity);
   hideTip();
+  showHeadings();
   showBubbles(commodity);
   showPrices(commodity);
   showMiners(commodity);
@@ -1230,6 +1521,9 @@ function showFall() {
   fill("trouble-title", troubleTitle(fall));
   fill("bubbles-title", metalTitle(fall, pickedMetal()));
   fill("bubbles-missing", withoutCircle(fall));
+  fill("spending-title", spendingTitle(fall, pickedMetal()));
+  drawSpending();
+  showMiners(pickedMetal()); // the new sticks need fading again
   const tickers = inTrouble(fall);
   for (const item of page.querySelectorAll("[data-ticker]")) item.classList.toggle("trouble", tickers.includes(item.dataset.ticker));
   showTickers(pickedMetal());
@@ -1237,8 +1531,7 @@ function showFall() {
 
 function showRanking() {
   const rows = ranking();
-  fill("margin-title", `${COMPANIES[rows[0].ticker]} has the best EBITDA margin, at ${rows[0].value.toFixed(0)}%`);
-  fill("ranking", rows.map((row) => `<tr><td>${COMPANIES[row.ticker]}<small>${row.warning}</small></td><td class="number">${row.year}</td><td class="number">${row.value.toFixed(1)}%</td></tr>`).join(""));
+  fill("ranking", rows.map((row) => `<tr data-ticker="${row.ticker}"><td>${COMPANIES[row.ticker]}<small>${row.warning}</small></td><td class="number">${row.year}</td><td class="number">${row.value.toFixed(1)}%</td></tr>`).join(""));
 }
 
 function showPage(name) {
@@ -1268,7 +1561,9 @@ function startTips() {
     const item = event?.target.closest("[data-note]");
     return item && [item, item.dataset.note];
   };
-  for (const id of ["bubbles", "strips", "slumps", "future", "future-metals"]) addTips(id, ready);
+  for (const id of ["bubbles", "strips", "slumps", "future", "future-metals", "spending"]) addTips(id, ready);
+  addTips("loans", describeLoan);
+  addTips("safe", describeSafe);
   addTips("falls", (event) => row(event) && [row(event), fallNote(row(event).dataset.ticker, sliderFall())]);
   addTips("room", (event) => {
     const item = row(event);
@@ -1319,7 +1614,10 @@ function start() {
   });
   document.getElementById("slump-years").addEventListener("click", (event) => {
     const button = event.target.closest("button");
-    if (button) showSlumps(Number(button.value));
+    if (!button) return;
+    showSlumps(Number(button.value));
+    showHeadings();
+    showMiners(pickedMetal());
   });
   document.getElementById("fall").addEventListener("input", showFall);
   for (const id of ["margin", "client-debt"]) document.getElementById(id).addEventListener("input", showFutures);
@@ -1341,6 +1639,7 @@ function start() {
   drawBubbles();
   drawPrices();
   showSlumps(5);
+  drawLoans();
   drawFalls();
   drawDebt();
   drawRoom();
@@ -1354,6 +1653,7 @@ function start() {
   }
   matchMedia(PHONE).addEventListener("change", () => { // a tablet turned on its side
     drawDebt();
+    drawLoans();
     showCommodity(pickedMetal());
     for (const button of document.querySelectorAll(".more")) shorten(button, true);
   });

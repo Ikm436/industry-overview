@@ -270,7 +270,7 @@ assert.deepEqual(closer.map((row) => `${row.ticker} ${Object.values(row.levels).
   "CIA amber clear clear amber: Closer look", "MIN amber grey clear amber: Closer look", "29M clear clear amber clear: Watch",
 ]);
 assert.equal(run(`closerTitle(closerLook("${TODAY}"))`), "5 of 25 miners need a closer look");
-assert.equal(run('closerTitle([{ words: "Closer look" }, { words: "Watch" }])'), "1 of 25 miners needs a closer look");
+assert.equal(run('closerTitle([{ ticker: "BHP", words: "Closer look" }, { ticker: "RIO", words: "Watch" }])'), "1 of 25 miners needs a closer look");
 
 // What a price fall does. Champion by hand: EBITDA 499.324 - 20% of revenue 1769.731 = 145.378, and net debt 783.736 / 145.378 = 5.39
 const champion = run('afterFall("CIA", 20)');
@@ -341,6 +341,52 @@ for (const [metal, share] of Object.entries(expectedOver)) {
 assert.deepEqual(run('runFutures(HISTORY[0].prices).lowest.slice(0, 50)'), run("RUNS[HISTORY[0].commodity].lowest.slice(0, 50)")); // the same every time
 assert.equal(run("RUNS.copper.lowest.length"), 10000);
 assert.ok(run("hill(RUNS.copper.lowest)").every((size) => size >= 0 && size <= 1));
+
+// Loans made at high prices. Made-up prices first: ten years at 100, one month at 200, then five years that start at `after`
+const pricedLoan = (after) => run(`pricedLoans(${JSON.stringify([...Array(119).fill(100), 200, ...Array(60).fill(after)].map((price, i) => ({ month: `month ${i}`, price })))})`);
+assert.equal(pricedLoan(150).length, 61); // the first month with 120 months behind it, counting itself, and every one after
+assert.ok(Math.abs(pricedLoan(150)[0].ratio - 200 / (12100 / 120)) < 1e-9);
+assert.deepEqual([150, 151].map((after) => pricedLoan(after)[0].slump), [true, false]); // exactly 25% below the price that month counts
+assert.ok(pricedLoan(150).slice(1).every((row) => row.slump === null)); // five years aren't over yet
+// Then the real ones, worked out separately
+const counted = (metal, from, to) => run(`[countLoans("${metal}", ${from}, ${to})].map(({ hit, all }) => hit + " of " + all)`)[0];
+assert.deepEqual([counted("all", 1.5, "Infinity"), counted("all", 1, 1.5), counted("all", 0, 1)], ["186 of 387", "109 of 597", "47 of 637"]);
+assert.deepEqual(["gold", "copper", "silver", "iron ore", "aluminium", "nickel", "zinc"].map((metal) => counted(metal, 1.5, "Infinity")),
+  ["20 of 90", "39 of 79", "33 of 85", "9 of 9", "24 of 28", "29 of 58", "32 of 38"]);
+assert.deepEqual(run("Object.fromEntries(LOANS.map(({ commodity, months }) => [commodity, months[months.length - 1].ratio.toFixed(2)]))"),
+  { gold: "1.80", copper: "1.57", "iron ore": "0.86", aluminium: "1.33", nickel: "0.95", zinc: "1.29", silver: "1.74" });
+assert.equal(run('loanTitle("all")'), "48% of loans made at high prices met a deep slump, against 7% at low prices");
+
+// Mine spending cover. Champion by hand: (435.931 - 20% of 1769.731) / 395.427 = 0.207
+assert.ok(Math.abs(run('spendingCover("CIA", 20)') - 0.207) < 0.001);
+const shortOf = (fall) => run(`Object.keys(COMPANIES).filter((ticker) => spendingCover(ticker, ${fall}) < 1)`);
+assert.deepEqual([0, 10, 20, 30, 40].map((fall) => shortOf(fall).length), [2, 7, 14, 21, 25]);
+assert.deepEqual(shortOf(0).sort(), ["29M", "ANTO"]);
+assert.ok(run("Object.keys(COMPANIES)").every((ticker) => run(`["capex", "operating_cash_flow"].map((metric) => get("${ticker}", metric, latestYear("${ticker}")))`).every((value) => value > 0))); // nobody is missing a figure
+assert.deepEqual([0, 20].map((fall) => run(`spendingTitle(${fall}, "all")`)), ["If prices don't fall, 2 of 25 miners can't cover their mine spending", "If prices fall 20%, 14 of 25 miners can't cover their mine spending"]);
+
+// How much debt is safe
+const safeAt50 = Object.fromEntries(run("MARKETS.map((market) => [market.commodity, safeDebt(market.commodity, 50)])"));
+for (const [metal, debt] of Object.entries({ aluminium: 1.78, zinc: 1.25, copper: 1.17, nickel: 0.64, gold: 0.11, "iron ore": 0.09, silver: 0 })) assert.ok(Math.abs(safeAt50[metal] - debt) < 0.0051, `${metal} ${safeAt50[metal]}`);
+assert.equal(run('safeTitle(50, 1.5, "all")'), "At bad prices, the example client fits 1 of 7 metals");
+assert.deepEqual(["copper", "aluminium"].map((metal) => run(`safeTitle(50, 1.5, "${metal}")`)), ["At a bad copper price, the example client owes 0.3x too much", "At a bad aluminium price, the example client has 0.3x of room"]);
+
+// With a metal picked, every heading is about that metal or one of its miners, and about no other metal
+const companyNames = run("COMPANIES");
+const metalNames = run("MARKETS.map((market) => market.commodity)");
+const headingsFor = (metal) => run(`[metalTitle(20, "${metal}"), priceTitle(priceStrips(PRICES).find((strip) => strip.commodity === "${metal}")), closerTitle(closerLook(BUILD_DATE), "${metal}"), loanTitle("${metal}"),
+  slumpTitle(slumps(HISTORY, 5), 5, "${metal}"), fallTitle("${metal}"), costTitle("${metal}"), trendTitle("${metal}"), debtTitle(ofMetal(debtLines(), "${metal}"), "${metal}"), roomTitle("${metal}"),
+  coverTitle(ofMetal(DEBT_DUE, "${metal}"), "${metal}"), dueTitle("${metal}"), marginTitle("${metal}"), spendingTitle(20, "${metal}"), safeTitle(50, 1.5, "${metal}"), oftenTitle(MARKETS.map(({ commodity }) => ({ commodity, share: 50 })), "${metal}")]`);
+for (const metal of metalNames) {
+  const own = run(`minersOf("${metal}")`);
+  for (const words of headingsFor(metal)) {
+    const miner = Object.keys(companyNames).find((ticker) => words.startsWith(companyNames[ticker])); // starts with, because "South32" and others can't be anywhere else
+    assert.ok(miner ? own.includes(miner) : words.toLowerCase().includes(metal), `${metal}: ${words}`);
+    assert.ok(metalNames.every((other) => other === metal || !words.toLowerCase().includes(other)), `${metal}: ${words}`);
+    assert.ok(!/undefined|NaN|all miner/.test(words), words);
+  }
+}
+assert.equal(run('oftenTitle([{ commodity: "silver", share: 87 }], "all")'), "Silver goes over 3x most often");
 
 // Every metal drawn on the Industry page has a colour in industry.css
 const styles = fs.readFileSync(`${__dirname}/industry.css`, "utf8");

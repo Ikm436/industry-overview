@@ -8,7 +8,7 @@ from pathlib import Path
 import mining_data
 from mining_data import about, covenant_limits, customer_locations, load, markets, mines
 
-METRICS = ["revenue", "ebitda", "ebitda_margin", "net_debt", "revenue_share", "revenue_share_calculated", "production", "total_debt", "net_debt_calculated", "net_debt_calculated_to_ebitda"]
+METRICS = ["revenue", "ebitda", "ebitda_margin", "net_debt", "revenue_share", "revenue_share_calculated", "production", "total_debt", "net_debt_calculated", "net_debt_calculated_to_ebitda", "capex", "operating_cash_flow"]
 DEBT_LIMITS = ["net debt to EBITDA", "debt to EBITDA", "leverage ratio"]  # Evolution calls its limit a leverage ratio
 DEBT_DUE = ["debt_due_1y", "debt_due_1_to_5y", "debt_due_after_5y", "cash", "undrawn_facilities"]
 LENDING_TERMS = Path(mining_data.__file__).with_name("lending_terms.csv")  # lending_terms() gives the text, but only the file has its date and notes

@@ -23,7 +23,7 @@ Run the tests with `.venv/bin/python -m pytest`.
 
 ## Web version
 
-`web/` has the same two pages in plain HTML, CSS and JavaScript. Its Industry page starts with how many miners would be in trouble if prices fell, with a slider to change the fall, and the miners that need a closer look. It follows your computer's light or dark setting. The two pages also have a business description, revenue by customer location, a map of each company's main mines, circles comparing the size of each metal's world market, ten years of each metal's price compared with its normal level, how often each metal's price has slumped during a 3 or 5 year loan, five years of each company's debt, how close six of them are to their lenders' limits, how far prices could fall before they only cover each miner's costs, 10,000 simulated price futures for an example client, and when each company's debt falls due. Open `web/index.html` in a browser; there is nothing to install or run.
+`web/` has the same two pages in plain HTML, CSS and JavaScript. Its Industry page starts with how many miners would be in trouble if prices fell, with a slider to change the fall, and the miners that need a closer look. It follows your computer's light or dark setting. The two pages also have a business description, revenue by customer location, a map of each company's main mines, circles comparing the size of each metal's world market, ten years of each metal's price compared with its normal level, how often each metal's price has slumped during a 3 or 5 year loan, five years of each company's debt, how close six of them are to their lenders' limits, how far prices could fall before they only cover each miner's costs, 10,000 simulated price futures for an example client, how loans made at high prices turned out, whether each miner's cash flow covers its mine spending, how much debt is safe at a bad price, and when each company's debt falls due. Picking a metal makes every chart and heading about that metal or its miners. Open `web/index.html` in a browser; there is nothing to install or run.
 
 | File | What it does |
 |---|---|
@@ -59,6 +59,25 @@ Any red, or two ambers, means a closer look. One amber means watch. A test is gr
 - The price fall that takes a miner to 3x = (EBITDA - net debt / 3) / revenue. Miners with net cash are left out.
 
 This is my estimate. Sales volumes and costs stay the same and every product falls together. The fall is from each miner's last reported year, not today's price. Hedges aren't counted.
+
+### How loans made at high prices turned out
+
+Each line is a metal's monthly price divided by its average over the last 120 months, including that month. Every month with 120 months behind it and 60 after it is one 5-year loan. At 1.5x or more the price was high (`HIGH` in `app.js`), and under 1x it was low. A loan met a deep slump if any of its five years averaged at least 25% below the price in the month it was made.
+
+The deep slumps chart uses the same 25% rule, but starts each loan from a 12-month average instead of one month's price, so the two charts' percentages can't be compared. Loans overlap, so this is a few real slumps.
+
+### How mine spending cover works
+
+Cover = (operating cash flow - price fall x revenue) / capital expenditure, from each miner's newest year. Under 1x, it can't pay for its mine spending. The price fall is the same slider as the circles. The chart stops at 4x and -2x, and marks anything further with an arrow.
+
+This is my estimate. Tax would also fall, and miners can delay spending, so the real gap is smaller. Companies also differ on what they count, such as interest paid and exploration.
+
+### How much debt is safe
+
+- Price fall = 1 - bad price / average of the newest 12 months. The bad prices are my own stress test, not a forecast.
+- Most debt / EBITDA = 3 x (1 - price fall / EBITDA margin), and never below zero.
+
+A client on its metal's line would reach 3x at the bad price. The dot is the example client from the futures sliders, not a real company.
 
 ### How the futures work
 
