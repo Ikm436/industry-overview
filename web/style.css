@@ -130,7 +130,7 @@ svg:not(.zoomed) .metal:hover > circle { fill: #39383e; }
 .normal, .double { stroke: var(--text); pointer-events: none; }
 .double { opacity: 0.3; }
 .prices a { color: inherit; }
-#prices-note { min-height: 48px; } /* room for two lines, so the page doesn't jump */
+#prices-note { min-height: 46px; font-size: 15px; } /* room for two lines, so the page doesn't jump */
 .ten-years { background: var(--muted); opacity: 0.6; }
 .newest-month { width: 4px; height: 18px; border-radius: 0; background: var(--text); vertical-align: middle; }
 .bad-price { border-radius: 0; background: var(--text); clip-path: polygon(0 15%, 100% 15%, 50% 90%); }

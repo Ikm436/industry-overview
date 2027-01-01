@@ -322,12 +322,11 @@ function showBubbles(commodity) {
 const ROW = 52; // the height of one metal's row
 const TOP = 28; // room above the rows for "Mid-cycle" and "2x"
 
-// The newest price, mid-cycle price and bad price, in words
+// "Gold: 3,821 USD per oz. Mid-cycle 2,300, bad price 2,300"
 function priceNote(strip) {
   const { price_unit } = MARKETS.find((market) => market.commodity === strip.commodity);
   const number = (price) => price.toLocaleString("en");
-  return `${capitalise(strip.commodity)}: ${number(strip.newest.price)} ${price_unit} in ${monthName(strip.newest.month)}. `
-    + `Mid-cycle price: ${number(strip.mid_cycle)} (${strip.mid_cycle_source}). Bad price: ${number(strip.bad_price)} (set by ${strip.bad_price_set_by}).`;
+  return `${capitalise(strip.commodity)}: ${number(strip.newest.price)} ${price_unit}. ${usesAverage(strip) ? "10-year average" : "Mid-cycle"} ${number(strip.mid_cycle)}, bad price ${number(strip.bad_price)}`;
 }
 
 // Draws one row per metal, once. Going across is in %, so the chart fits any screen. Going down is in pixels
@@ -335,7 +334,8 @@ function drawPrices() {
   const strips = priceStrips(PRICES);
   const scale = priceScale(strips);
   const line = (name, times, top, bottom) => `<line class="${name}" x1="${scale(times)}%" x2="${scale(times)}%" y1="${top}" y2="${bottom}"/>`;
-  const rows = strips.map((strip, i) => {
+  const inOrder = MARKETS.map((market) => strips.find((strip) => strip.commodity === market.commodity)); // the same order as the buttons
+  const rows = inOrder.map((strip, i) => {
     const y = TOP + i * ROW; // the top of this row
     const average = usesAverage(strip) ? `<text class="small" x="-112" y="${y + 42}">10-year average</text>` : "";
     return `<g class="strip" data-strip="${strip.commodity}" data-note="${priceNote(strip)}" tabindex="0" role="img" aria-label="${priceNote(strip)}" style="stroke: ${COLOURS[strip.commodity]}">
@@ -349,7 +349,7 @@ function drawPrices() {
   const guide = (name, times, label) => line(name, times, TOP - 6, bottom) + `<text class="small middle" x="${scale(times)}%" y="14">${label}</text>`;
   document.getElementById("strips").setAttribute("height", bottom);
   fill("strips", rows.join("") + guide("normal", 1, "Mid-cycle") + guide("double", 2, "2x"));
-  fill("prices-title", priceTitle(strips[0]));
+  fill("prices-title", priceTitle(strips[0])); // strips runs from the highest, so this is the top one
   fill("prices-months", `To ${monthName(strips[0].newest.month)}`);
 }
 
