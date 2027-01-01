@@ -84,7 +84,6 @@ i { flex: none; display: inline-block; width: 12px; height: 12px; border-radius:
 /* Industry page */
 #industry-page h1 { max-width: calc(100% - 230px); margin: 0 0 20px; font-size: 32px; font-weight: 600; line-height: 1.3; }
 #industry-page .grid { grid-template-columns: 7fr 5fr; }
-#industry-page section:nth-child(3) { grid-column: 1 / -1; padding-right: 0; border-right: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
 .chips button { display: flex; flex: none; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 20px; background: none; color: var(--text); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 .chips button:hover { background: #262528; }
@@ -112,6 +111,28 @@ svg:not(.zoomed) .metal:hover > circle { fill: #39383e; }
 .miner .late { opacity: calc(var(--detail) * 3 - 2); } /* only appears at the end of the zoom */
 .output li { display: grid; grid-template-columns: 1fr auto; padding: 5px 0; font-variant-numeric: tabular-nums; }
 .output div { grid-column: 1 / -1; height: 8px; min-width: 2px; margin-top: 4px; border-radius: 0 4px 4px 0; }
+
+/* Price strips. The metal's colour comes from app.js, as each row's stroke */
+#strips { display: block; width: calc(100% - 120px); margin: 0 0 16px 120px; overflow: visible; } /* the names hang out to the left */
+#strips text { fill: var(--text); stroke: none; font-size: 16px; font-weight: 600; }
+#strips .small { fill: var(--muted); font-size: 13px; font-weight: 400; }
+#strips .middle { text-anchor: middle; }
+.strip { outline: none; transition: opacity 0.3s; }
+.strip .behind { width: calc(100% + 120px); fill: transparent; stroke: none; }
+.strip:hover .behind, .strip.picked .behind { fill: #222225; }
+.strip:focus-visible .behind { stroke: var(--copper); stroke-width: 2px; }
+.strip svg { overflow: visible; } /* or the browser cuts the triangle off */
+.month { stroke-width: 2px; opacity: 0.3; }
+.newest { stroke: var(--text); stroke-width: 4px; }
+.bad { fill: var(--text); stroke: none; }
+.normal, .double { stroke: var(--text); pointer-events: none; }
+.double { opacity: 0.3; }
+.prices a { color: inherit; }
+#prices-note { min-height: 48px; } /* room for two lines, so the page doesn't jump */
+.ten-years { background: var(--muted); opacity: 0.6; }
+.newest-month { width: 4px; height: 18px; border-radius: 0; background: var(--text); vertical-align: middle; }
+.bad-price { border-radius: 0; background: var(--text); clip-path: polygon(0 15%, 100% 15%, 50% 90%); }
+.prices .legend span { margin-right: 12px; white-space: nowrap; } /* keeps each word next to its mark */
 
 /* Narrow windows: one column, with the switch above the name */
 @media (max-width: 800px) {

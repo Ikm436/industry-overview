@@ -158,6 +158,27 @@ function bubbles(markets) {
   return metals;
 }
 
+// Each metal's prices divided by its mid-cycle price, so 1 is normal. Highest newest price first
+function priceStrips(metals) {
+  const strips = metals.map((metal) => {
+    const newest = metal.prices[metal.prices.length - 1];
+    const times = metal.prices.map((row) => row.price / metal.mid_cycle);
+    return { ...metal, newest, times, now: newest.price / metal.mid_cycle, bad: metal.bad_price / metal.mid_cycle };
+  });
+  return strips.sort((a, b) => b.now - a.now);
+}
+
+// How far along the chart a number goes, from 0 (left) to 100 (right). Math.log gives every doubling the same width
+function priceScale(strips) {
+  const all = strips.flatMap((strip) => [...strip.times, strip.bad]);
+  const left = Math.log(Math.min(...all) / 1.05); // 5% of space at each end
+  const right = Math.log(Math.max(...all) * 1.05);
+  return (times) => ((Math.log(times) - left) / (right - left)) * 100;
+}
+
+const usesAverage = (metal) => metal.mid_cycle_source === "ten-year average"; // silver, because Fitch gives it no mid-cycle price
+const priceTitle = (strip) => `${capitalise(strip.commodity)} is ${strip.now.toFixed(1)}x its ${usesAverage(strip) ? "ten-year average" : "mid-cycle price"}`;
+
 
 // ---------- Putting them on the page ----------
 
@@ -166,6 +187,8 @@ const withCommas = (number) => number.toLocaleString("en", { minimumFractionDigi
 function fill(id, html) {
   document.getElementById(id).innerHTML = html;
 }
+
+const monthName = (month) => new Date(month).toLocaleString("en", { month: "long", year: "numeric", timeZone: "UTC" }); // "2026-11" becomes November 2026
 
 const numberColour = (commodity) => (commodity === "iron ore" ? "white" : "#18181a"); // white is easier to read on iron ore's dark red
 
@@ -286,9 +309,8 @@ function showBubbles(commodity) {
   } else if (commodity !== "all") {
     note = `There's no world market figure for ${commodity}, so this shows the metals that have one.`;
   }
-  const month = new Date(MARKETS[0].price_month).toLocaleString("en", { month: "long", year: "numeric", timeZone: "UTC" }); // "2026-11" becomes November 2026
   fill("bubbles-title", title);
-  fill("bubbles-month", `World output × ${month} price`);
+  fill("bubbles-month", `World output × ${monthName(MARKETS[0].price_month)} price`);
   fill("bubbles-note", note);
   document.getElementById("copper-note").hidden = picked !== undefined && commodity !== "copper";
 
@@ -299,9 +321,56 @@ function showBubbles(commodity) {
   for (const metal of svg.querySelectorAll(".metal")) metal.classList.toggle("away", picked !== undefined && metal.dataset.metal !== commodity);
 }
 
+const ROW = 52; // the height of one metal's row
+const TOP = 28; // room above the rows for "Mid-cycle" and "2x"
+
+// The newest price, mid-cycle price and bad price, in words
+function priceNote(strip) {
+  const { price_unit } = MARKETS.find((market) => market.commodity === strip.commodity);
+  const number = (price) => price.toLocaleString("en");
+  return `${capitalise(strip.commodity)}: ${number(strip.newest.price)} ${price_unit} in ${monthName(strip.newest.month)}. `
+    + `Mid-cycle price: ${number(strip.mid_cycle)} (${strip.mid_cycle_source}). Bad price: ${number(strip.bad_price)} (set by ${strip.bad_price_set_by}).`;
+}
+
+// Draws one row per metal, once. Going across is in %, so the chart fits any screen. Going down is in pixels
+function drawPrices() {
+  const strips = priceStrips(PRICES);
+  const scale = priceScale(strips);
+  const line = (name, times, top, bottom) => `<line class="${name}" x1="${scale(times)}%" x2="${scale(times)}%" y1="${top}" y2="${bottom}"/>`;
+  const rows = strips.map((strip, i) => {
+    const y = TOP + i * ROW; // the top of this row
+    const average = usesAverage(strip) ? `<text class="small" x="-112" y="${y + 42}">10-year average</text>` : "";
+    return `<g class="strip" data-strip="${strip.commodity}" data-note="${priceNote(strip)}" tabindex="0" role="img" aria-label="${priceNote(strip)}" style="stroke: ${COLOURS[strip.commodity]}">
+      <rect class="behind" x="-120" y="${y}" width="100%" height="${ROW}"/>
+      <text x="-112" y="${y + (average ? 25 : 34)}">${capitalise(strip.commodity)}</text>${average}
+      ${strip.times.map((times) => line("month", times, y + 17, y + 41)).join("")}
+      ${line("newest", strip.now, y + 12, y + 46)}
+      <svg x="${scale(strip.bad)}%" y="${y + 14}"><path class="bad" d="M-6 -9H6L0 0Z"/></svg></g>`;
+  });
+  const bottom = TOP + strips.length * ROW;
+  const guide = (name, times, label) => line(name, times, TOP - 6, bottom) + `<text class="small middle" x="${scale(times)}%" y="14">${label}</text>`;
+  document.getElementById("strips").setAttribute("height", bottom);
+  fill("strips", rows.join("") + guide("normal", 1, "Mid-cycle") + guide("double", 2, "2x"));
+  fill("prices-title", priceTitle(strips[0]));
+  fill("prices-months", `To ${monthName(strips[0].newest.month)}`);
+}
+
+// Highlights the picked metal's row and fades the others. "All", or a metal with no row, leaves them all as they are
+function showPrices(commodity) {
+  const svg = document.getElementById("strips");
+  const picked = svg.querySelector(`[data-strip="${commodity}"]`);
+  for (const strip of svg.querySelectorAll(".strip")) {
+    strip.classList.toggle("picked", strip === picked);
+    strip.classList.toggle("dim", picked !== null && strip !== picked);
+  }
+  svg.dataset.note = picked ? picked.dataset.note : "Point at a row, or tap it, to see its prices."; // what to go back to when the mouse leaves a row
+  fill("prices-note", svg.dataset.note);
+}
+
 function showCommodity(commodity) {
   for (const button of document.querySelectorAll("#commodities button")) button.setAttribute("aria-pressed", button.value === commodity);
   showBubbles(commodity);
+  showPrices(commodity);
   const bar = (name, note, value, width, colour) => `<li><span>${name} <small>${note}</small></span>${value}<div style="width: ${width * 100}%; background: ${colour}"></div></li>`;
   if (commodity === "all") { // tonnes and ounces can't share a chart, so compare the markets in dollars instead
     fill("commodity-name", "All metals");
@@ -358,8 +427,14 @@ function start() {
     if (metal) showCommodity(metal.dataset.metal);
     else describe(event); // already zoomed in: says who it is, for phones, which have no mouse
   });
+  const strips = document.getElementById("strips");
+  for (const action of ["mouseover", "focusin", "click"]) { // mouse, keyboard and phone
+    strips.addEventListener(action, (event) => fill("prices-note", event.target.closest("[data-note]").dataset.note));
+  }
+  for (const action of ["mouseleave", "focusout"]) strips.addEventListener(action, () => fill("prices-note", strips.dataset.note));
   showCompany(company.value); // .value, because a browser can remember the last pick after a refresh
   drawBubbles();
+  drawPrices();
   showCommodity("all");
   showRanking();
 }

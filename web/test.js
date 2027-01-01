@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 
 const page = vm.createContext({});
-for (const file of ["data.js", "d3-hierarchy.min.js", "app.js"]) vm.runInContext(fs.readFileSync(`${__dirname}/${file}`, "utf8"), page);
+for (const file of ["data.js", "prices.js", "d3-hierarchy.min.js", "app.js"]) vm.runInContext(fs.readFileSync(`${__dirname}/${file}`, "utf8"), page);
 const run = (code) => JSON.parse(vm.runInContext(`JSON.stringify(${code})`, page));
 
 assert.equal(run('summary("BHP")'), "Revenue rose 15% in FY26, and EBITDA margin rose from 51% to 56%");
@@ -68,6 +68,32 @@ for (const markets of [trial, "MARKETS"]) {
   }
 }
 assert.equal(run('output("silver")').find((row) => row.ticker === "AIS").year, 2026); // its years are out of order in the research
+
+// The price strips. Round numbers first again
+const prices = (...list) => JSON.stringify(list.map((price, i) => ({ month: `2026-0${i + 1}`, price })));
+const metals = `[{ commodity: "zinc", mid_cycle: 100, mid_cycle_source: "Fitch Dec 2026", bad_price: 80, prices: ${prices(50, 200, 120)} },
+  { commodity: "silver", mid_cycle: 20, mid_cycle_source: "ten-year average", bad_price: 20, prices: ${prices(10, 20, 30)} }]`;
+const [silver, zinc] = run(`priceStrips(${metals})`); // 30 is 1.5x silver's 20, so it goes above zinc's 1.2x
+assert.deepEqual([silver.commodity, silver.now, zinc.now, zinc.bad], ["silver", 1.5, 1.2, 0.8]);
+assert.deepEqual(zinc.times, [0.5, 2, 1.2]);
+assert.deepEqual(run(`priceStrips(${metals}).map(priceTitle)`), ["Silver is 1.5x its ten-year average", "Zinc is 1.2x its mid-cycle price"]);
+const [half, normal, double] = run(`[0.5, 1, 2].map(priceScale(priceStrips(${metals})))`);
+assert.ok(Math.abs(normal - half - (double - normal)) < 1e-9); // halving and doubling are the same distance from normal
+
+const november = {};
+for (const metal of run("PRICES")) {
+  assert.equal(metal.prices.length, 120, metal.commodity);
+  const number = (row) => Number(row.month.slice(0, 4)) * 12 + Number(row.month.slice(5)); // counts months, so a gap shows up
+  for (const [i, row] of metal.prices.entries()) assert.ok(row.price > 0 && number(row) === number(metal.prices[0]) + i, `${metal.commodity} ${row.month}`);
+  const market = run("MARKETS").find((row) => row.commodity === metal.commodity);
+  const same = metal.prices.find((row) => row.month === market.price_month).price;
+  assert.ok(Math.abs(same / market.price - 1) < 0.02, `${metal.commodity}: the circles and the strips use different prices`); // 2%, because the World Bank revises old prices a little
+  november[metal.commodity] = (metal.prices.find((row) => row.month === "2026-11").price / metal.mid_cycle).toFixed(2);
+}
+assert.deepEqual(november, { gold: "1.66", copper: "1.31", "iron ore": "1.21", aluminium: "1.19", nickel: "1.04", zinc: "1.49", silver: "1.74" }); // worked out separately. Change these when price_levels.csv changes
+const strips = run("priceStrips(PRICES)");
+assert.equal(strips.length, run("MARKETS").length);
+for (const place of run("priceStrips(PRICES).flatMap((strip) => [...strip.times, strip.bad, 1, 2]).map(priceScale(priceStrips(PRICES)))")) assert.ok(place > 0 && place < 100); // nothing falls off the chart
 
 // Every name app.js fills in is on the page
 const html = fs.readFileSync(`${__dirname}/index.html`, "utf8");

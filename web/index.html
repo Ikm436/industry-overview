@@ -75,6 +75,15 @@
         <p class="muted" id="bubbles-note"></p>
         <small><span id="copper-note">BHP counts all of the Escondida copper mine, and Rio Tinto counts its 30% too, so that part of copper shows twice. </span>World output is for 2025, from the US Geological Survey. Prices are from the World Bank.</small>
       </section>
+      <section class="prices">
+        <h2><span id="prices-title"></span> <small id="prices-months"></small></h2>
+        <p class="legend"><span><i class="ten-years"></i>Ten years</span> <span><i class="newest-month"></i>Newest month</span> <span><i class="bad-price"></i>Bad price</span></p>
+        <!-- tabindex="-1" so the Tab key goes to each row, not to the whole chart first -->
+        <svg id="strips" tabindex="-1" role="group" aria-label="Metal prices compared with their mid-cycle prices"></svg>
+        <p id="prices-note"></p>
+        <p class="muted">Mid-cycle prices are from Fitch, December 2026, except silver's. Bad prices are my own stress test, not a forecast.</p>
+        <small>Prices: World Bank <a href="https://www.worldbank.org/en/research/commodity-markets">Commodity Price Data (The Pink Sheet)</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, divided here by each mid-cycle price.</small>
+      </section>
       <section>
         <h2 id="commodity-name"></h2>
         <p class="muted" id="commodity-headline"></p>
@@ -92,6 +101,7 @@
   </main>
 
   <script src="data.js"></script>
+  <script src="prices.js"></script>
   <script src="world.js"></script>
   <script src="d3-hierarchy.min.js"></script>
   <script src="app.js"></script>

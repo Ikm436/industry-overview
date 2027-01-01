@@ -1,0 +1,11 @@
+metal,unit,now,now_date,mid_cycle,mid_cycle_source,bad_price,bad_price_set_by,color
+Gold,US$ an ounce,3606,2026-12-29,2300,Fitch Dec 2026,2300,mid-cycle,#d8b75e
+Silver,US$ an ounce,42.21,2026-12-29,27.3,ten-year average,27.3,ten-year average,#b5bcc4
+Zinc,US$ a tonne,3551,2026-12,2500,Fitch Dec 2026,2500,mid-cycle,#b06fa3
+Iron ore,US$ a tonne,90.6,2026-11,75,Fitch Dec 2026,51.6,past slumps,#ad5f50
+Copper,US$ a tonne,11993,2026-12,10000,Fitch Dec 2026,9272,past slumps,#d49568
+Aluminium,US$ a tonne,2925,2026-12,2600,Fitch Dec 2026,2592,past slumps,#6299d6
+Nickel,US$ a tonne,15088,2026-12,15000,Fitch Dec 2026,10220,past slumps,#4fa383
+Energy coal,US$ a tonne,158.8,2026-10,80,Fitch Dec 2026,,not worked out yet,#8a8f98
+Lead,US$ a tonne,1837.1,2026-11,2082,ten-year average,,not worked out yet,#7b86b8
+Uranium,US$ a pound,73.2,2026-11,41.9,ten-year average,,not worked out yet,#9bbf5a

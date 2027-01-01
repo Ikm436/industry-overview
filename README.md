@@ -23,7 +23,7 @@ Run the tests with `.venv/bin/python -m pytest`.
 
 ## Web version
 
-`web/` has the same two pages in plain HTML, CSS and JavaScript, plus a business description, revenue by customer location, a map of each company's main mines, and circles comparing the size of each metal's world market. Open `web/index.html` in a browser; there is nothing to install or run.
+`web/` has the same two pages in plain HTML, CSS and JavaScript, plus a business description, revenue by customer location, a map of each company's main mines, circles comparing the size of each metal's world market, and ten years of each metal's price compared with its normal level. Open `web/index.html` in a browser; there is nothing to install or run.
 
 | File | What it does |
 |---|---|
@@ -31,6 +31,8 @@ Run the tests with `.venv/bin/python -m pytest`.
 | style.css | The look |
 | app.js | Works out the numbers and fills in the page |
 | data.js | The figures, made by `build_data.py` |
+| prices.js | Ten years of monthly metal prices, made by `build_prices.py` |
+| price_levels.csv | Each metal's mid-cycle price and bad price, and where they come from |
 | d3-hierarchy.min.js | Fits circles together without overlapping, from [D3](https://d3js.org) (ISC licence) |
 | world.js | Country outlines for the mine map, simplified from [Natural Earth](https://www.naturalearthdata.com/) (public domain) |
 
@@ -44,3 +46,15 @@ After pushing changes to mining-research:
 .venv/bin/pip install --force-reinstall --no-deps git+https://github.com/Ikm436/mining-research.git
 .venv/bin/python web/build_data.py
 ```
+
+### Refresh the prices
+
+The World Bank publishes new prices early each month. To get them:
+
+```bash
+.venv/bin/python web/build_prices.py
+```
+
+This downloads the monthly prices from the World Bank's [Commodity Price Data (The Pink Sheet)](https://www.worldbank.org/en/research/commodity-markets), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and keeps the last 120 months of 7 metals. The page divides each price by the metal's mid-cycle price.
+
+The mid-cycle and bad prices don't refresh by themselves. Mid-cycle prices are from Fitch, December 2026, except silver's, which is its ten-year average. Bad prices are my own stress test, not a forecast. To change them, edit `web/price_levels.csv` and run the command again.
