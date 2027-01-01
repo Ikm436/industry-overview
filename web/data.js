@@ -4291,5 +4291,884 @@ const SALES = [
   }
 ];
 
+// What each miner owes and when, in its newest year. A value of null means it isn't published
+const DEBT_DUE = [
+  {
+    "ticker": "29M",
+    "year": 2025,
+    "year_end": "2025-12-31",
+    "cash": {
+      "value": 102.65,
+      "unit": "AUD million",
+      "note": "Cash and cash equivalents. Leaves out small deposits held as security, on another line."
+    },
+    "debt_due_1y": {
+      "value": 46.497,
+      "unit": "AUD million",
+      "note": "INCLUDES INTEREST. 21966 + 21363 + 3168. Leaves out leases."
+    },
+    "debt_due_1_to_5y": {
+      "value": 171.354,
+      "unit": "AUD million",
+      "note": "INCLUDES INTEREST. 40650 + 48704 + 19650 + 62350. Leaves out leases."
+    },
+    "debt_due_after_5y": {
+      "value": 0.0,
+      "unit": "AUD million",
+      "note": "INCLUDES INTEREST. Shown as nil in the table."
+    },
+    "undrawn_facilities": {
+      "value": 10.0,
+      "unit": "USD million",
+      "note": "In US dollars: the last 10 million USD of the Glencore loan. No Australian dollar figure is given."
+    },
+    "refinancing": {
+      "text": "Bank loan to March 2028; Glencore loan to October 2028",
+      "date": "2026-08-27",
+      "note": "At 30 June 2026 the bank loan was 67.5 million USD, repaid each quarter. The Glencore loan is a 50 million USD facility with 40 million drawn, repaid from April to October 2028. The 58 million AUD bank guarantee facility was due on 29 October 2026 and the company was in talks to renew it (p20). No filing we have says if it was. A share sale in January and February 2026 raised 150 million AUD before costs (2025 report, PDF p104). At 30 September 2026, unaudited: cash 128 million AUD, loans 110 million USD, net debt 31 million AUD (September 2026 quarterly report, PDF p7)."
+    }
+  },
+  {
+    "ticker": "ABX",
+    "year": 2025,
+    "year_end": "2025-12-31",
+    "cash": {
+      "value": 6706.0,
+      "unit": "USD million",
+      "note": "Cash and equivalents. Includes deposits and similar of under 90 days."
+    },
+    "debt_due_1y": {
+      "value": 47.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. The three periods add up to 4677. Excludes leases."
+    },
+    "debt_due_1_to_5y": {
+      "value": 0.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. The three periods add up to 4677. Excludes leases."
+    },
+    "debt_due_after_5y": {
+      "value": 4630.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. The three periods add up to 4677. Excludes leases."
+    },
+    "undrawn_facilities": {
+      "value": 3000.0,
+      "unit": "USD million",
+      "note": "The revolving bank facility of 3.0 billion, with nothing drawn."
+    },
+    "refinancing": {
+      "text": "Bank facility extended to May 2030; little debt due before 2033",
+      "date": "2025-12-31",
+      "note": "The 3.0 billion USD facility was extended by a year in May 2025. 47 million USD of notes are due in 2026, then nothing until 2033."
+    }
+  },
+  {
+    "ticker": "AEM",
+    "year": 2025,
+    "year_end": "2025-12-31",
+    "cash": {
+      "value": 2866.053,
+      "unit": "USD million",
+      "note": "Cash and cash equivalents. Another 8856 in short-term investments is not counted."
+    },
+    "debt_due_1y": {
+      "value": 0.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. Excludes leases."
+    },
+    "debt_due_1_to_5y": {
+      "value": 100.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. Excludes leases. Due in 2030."
+    },
+    "debt_due_after_5y": {
+      "value": 100.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. Excludes leases."
+    },
+    "undrawn_facilities": {
+      "value": 1975.8,
+      "unit": "USD million",
+      "note": "What is left on the main bank facility after letters of credit. The bank can refuse the extra amount Agnico may ask for on top, so it is not counted."
+    },
+    "refinancing": {
+      "text": "Repaid US$950M of notes in 2025; US$200M left",
+      "date": "2025-12-31",
+      "note": "950 million USD was repaid in 2025, 860 million of it early (p36). 100 million is due in 2030 and 100 million in 2032. The 2.0 billion USD bank facility runs to 12 February 2029 and nothing is drawn. The heading is from adding these up."
+    }
+  },
+  {
+    "ticker": "AIS",
+    "year": 2026,
+    "year_end": "2026-06-30",
+    "cash": {
+      "value": 164.92,
+      "unit": "AUD million",
+      "note": "Leaves out 17679 of restricted cash held for mine clean-up bonds."
+    },
+    "debt_due_1y": {
+      "value": 0.064,
+      "unit": "AUD million",
+      "note": "INCLUDES INTEREST. Leaves out leases."
+    },
+    "debt_due_1_to_5y": {
+      "value": 0.161,
+      "unit": "AUD million",
+      "note": "INCLUDES INTEREST. Leaves out leases."
+    },
+    "debt_due_after_5y": {
+      "value": 0.0,
+      "unit": "AUD million",
+      "note": "INCLUDES INTEREST. Leaves out leases. The table shows none."
+    },
+    "undrawn_facilities": {
+      "value": 0.0,
+      "unit": "AUD million",
+      "note": "The only loan was repaid and cancelled in November 2025. Leaves out bank guarantees for mine clean-up bonds, which can't be drawn as cash."
+    },
+    "refinancing": {
+      "text": "New A$50M guarantee facility for two years; loan repaid",
+      "date": "2026-11-23",
+      "note": "Signed with Swiss Re International, to replace the 60 million WHSP facility at a lower cost. It guarantees mine clean-up. With Cracow's entry into a Queensland government scheme, it releases about 20 million of restricted cash, planned for December 2026. It still had conditions to meet, and we have no filing that confirms the release. The 40 million WHSP loan was repaid early in November 2025 (2026 annual report, PDF p151). Read from a saved copy of the ASX announcement of 23 November 2026. We found no direct link, so the link is the ASX page that lists it."
+    }
+  },
+  {
+    "ticker": "ANTO",
+    "year": 2025,
+    "year_end": "2025-12-31",
+    "cash": {
+      "value": 2716.6,
+      "unit": "USD million",
+      "note": "Cash and cash equivalents. Another 2193.3 in liquid investments is not counted here, but the company takes it off its net debt."
+    },
+    "debt_due_1y": {
+      "value": 411.7,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. Excludes leases. Amounts are after loan costs. Calculated: 398.5 + 13.2."
+    },
+    "debt_due_1_to_5y": {
+      "value": 1910.1,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. Excludes leases. Amounts are after loan costs. Calculated: 359.6 + 176.7 + 13.9 + 808.6 + 497.7 + 53.6."
+    },
+    "debt_due_after_5y": {
+      "value": 5175.6,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. Excludes leases. Amounts are after loan costs. Calculated: 1313.3 + 3356.9 + 502.6 + 2.8."
+    },
+    "undrawn_facilities": {
+      "value": 500.0,
+      "unit": "USD million",
+      "note": "The revolving bank facility, with nothing drawn. The 2.5 billion project loan for the Centinela expansion is not fully drawn either, but the amount left is not published, so it is not counted. The 900 million loan Los Pelambres got in November 2025 is not counted for the same reason."
+    },
+    "refinancing": {
+      "text": "Raised US$2.6B of new debt in 2025",
+      "date": "2025-12-31",
+      "note": "A 600 million USD bond due 2035, a 1,550 million USD private bond at Los Pelambres due 2045 and a 450 million USD loan over 9 years (p217). Los Pelambres also got a 900 million USD loan in November 2025 (p106). The 500 million USD bank facility runs to 30 December 2028 (p220). The heading is from adding up the first three."
+    }
+  },
+  {
+    "ticker": "BHP",
+    "year": 2026,
+    "year_end": "2026-06-30",
+    "cash": {
+      "value": 18532.0,
+      "unit": "USD million",
+      "note": "Cash and cash equivalents."
+    },
+    "debt_due_1y": {
+      "value": 1747.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. Excludes leases. Interest is in a separate column of the table."
+    },
+    "debt_due_1_to_5y": {
+      "value": 9038.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. Excludes leases. Interest is in a separate column of the table. Calculated: 2871 + 6167."
+    },
+    "debt_due_after_5y": {
+      "value": 14085.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. Excludes leases. Interest is in a separate column of the table."
+    },
+    "undrawn_facilities": {
+      "value": 5500.0,
+      "unit": "USD million",
+      "note": "The revolving bank facility, with nothing drawn."
+    },
+    "refinancing": {
+      "text": "Bank facility extended to July 2031; new bonds and loan",
+      "date": "2026-06-30",
+      "note": "In the 2026 year BHP issued 1.4 billion EUR of bonds due 2031 and 2035 and 1.5 billion USD due 2036 and 2055, and took an 850 million USD five-year loan. The 5.5 billion USD bank facility was extended by a year to 10 July 2031."
+    }
+  },
+  {
+    "ticker": "CIA",
+    "year": 2026,
+    "year_end": "2026-03-31",
+    "cash": {
+      "value": 296.788,
+      "unit": "CAD million",
+      "note": "The balance sheet calls it \"Cash\", and gives no split. Excludes restricted cash of 56097, held inside the Kami joint venture (p181)."
+    },
+    "debt_due_1y": {
+      "value": 112.495,
+      "unit": "CAD million",
+      "note": "INCLUDES INTEREST. Future interest is estimated by the company, so the three periods add up to 1381990, more than total_debt. Without interest, the current part of the debt is 40627. Excludes leases."
+    },
+    "debt_due_1_to_5y": {
+      "value": 430.367,
+      "unit": "CAD million",
+      "note": "INCLUDES INTEREST. Future interest is estimated by the company. No table without interest is published. Excludes leases."
+    },
+    "debt_due_after_5y": {
+      "value": 839.128,
+      "unit": "CAD million",
+      "note": "INCLUDES INTEREST. Future interest is estimated by the company. No table without interest is published. Excludes leases. Higher than in 2025 because the 500 million USD notes, due July 2032, replaced loans due by 2028 (p163-164)."
+    },
+    "undrawn_facilities": {
+      "value": 515.6,
+      "unit": "CAD million",
+      "note": "All of it is the revolving facility: 557500 (400 million USD) less 41900 of letters of credit (p164)."
+    },
+    "refinancing": {
+      "text": "Revolver to April 2030; US$500 million notes to July 2032",
+      "date": "2026-05-28",
+      "note": "In July 2025 the 7.875% notes repaid the 230 million USD term loan and 105 million USD of the revolver (p164). On 1 April 2026, after year-end, the 400 million USD revolver moved from November 2027 to April 2030, and a new secured 4-year loan of 150 million USD helped to buy Rana Gruber (p187). The 75 million CAD FTQ loan is due in May 2028 (p163, p165). The new loan is repaid each quarter from 31 December 2026 to 1 April 2030, but the amounts are blacked out (credit agreement, PDF p73, p168)."
+    }
+  },
+  {
+    "ticker": "EVN",
+    "year": 2026,
+    "year_end": "2026-06-30",
+    "cash": {
+      "value": 1347.496,
+      "unit": "AUD million",
+      "note": "Cash and cash equivalents. Includes short-term deposits of three months or less."
+    },
+    "debt_due_1y": {
+      "value": 59.347,
+      "unit": "AUD million",
+      "note": "INCLUDES INTEREST. Private placement notes: interest only, as nothing is due to be repaid until FY2029. Excludes leases and the currency swaps."
+    },
+    "debt_due_1_to_5y": {
+      "value": 799.04,
+      "unit": "AUD million",
+      "note": "INCLUDES INTEREST. Private placement notes 59479 + 739561. Excludes leases and the currency swaps."
+    },
+    "debt_due_after_5y": {
+      "value": 888.14,
+      "unit": "AUD million",
+      "note": "INCLUDES INTEREST. Private placement notes. Excludes leases and the currency swaps."
+    },
+    "undrawn_facilities": {
+      "value": 525.0,
+      "unit": "AUD million",
+      "note": "The revolving bank facility, with nothing drawn. Excludes facilities for performance bonds."
+    },
+    "refinancing": {
+      "text": "Bank loans repaid October 2025; no repayments until FY2029",
+      "date": "2026-08-19",
+      "note": "The revolving facility of 525 million AUD was extended on 1 August 2025 to 1 August 2028. The next repayment is US$200 million of notes in November 2028, and the last notes are due in August 2035."
+    }
+  },
+  {
+    "ticker": "FCX",
+    "year": 2025,
+    "year_end": "2025-12-31",
+    "cash": {
+      "value": 3824.0,
+      "unit": "USD million",
+      "note": "Cash and cash equivalents. Another 230 is restricted and not counted."
+    },
+    "debt_due_1y": {
+      "value": 466.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. Excludes leases. Fixed-rate and variable-rate debt added together. Calculated: 24 + 442."
+    },
+    "debt_due_1_to_5y": {
+      "value": 4021.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. Excludes leases. Fixed-rate and variable-rate debt added together. Calculated: 1321 + 925 + 477 + 1048 + 250."
+    },
+    "debt_due_after_5y": {
+      "value": 4940.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. Excludes leases."
+    },
+    "undrawn_facilities": {
+      "value": 4850.0,
+      "unit": "USD million",
+      "note": "Calculated: 3000 + 1500 + 350: the bank facilities of Freeport, Freeport Indonesia and Cerro Verde. Published in billions. 5 of letters of credit have not been taken off."
+    },
+    "refinancing": {
+      "text": "No bonds due in 2026; US$1.3 billion due in 2027",
+      "date": "2025-12-31",
+      "note": "Freeport's 3.0 billion USD bank facility runs to October 2027, Freeport Indonesia's 1.75 billion to November 2028 and Cerro Verde's 350 million to May 2027 (p143, p144). Atlantic Copper owed 482 million USD on short-term credit lines (p112)."
+    }
+  },
+  {
+    "ticker": "FM",
+    "year": 2025,
+    "year_end": "2025-12-31",
+    "cash": {
+      "value": 716.0,
+      "unit": "USD million",
+      "note": "Cash and cash equivalents, before bank overdrafts. Leaves out 42 of restricted cash."
+    },
+    "debt_due_1y": {
+      "value": 785.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. Loans and notes 500 + trading loans 285. Leaves out leases and bank overdrafts of 72. In February 2026, after year-end, new loans moved more of this debt to later years."
+    },
+    "debt_due_1_to_5y": {
+      "value": 1813.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. Due in 1 to 3 years 463 + 3 to 5 years 1350. Leaves out leases."
+    },
+    "debt_due_after_5y": {
+      "value": 3300.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. Leaves out leases."
+    },
+    "undrawn_facilities": {
+      "value": 1300.0,
+      "unit": "USD million",
+      "note": "Main bank facility. Leaves out 330 of undrawn trading loans, which lenders haven't committed to."
+    },
+    "refinancing": {
+      "text": "New US$2.2B bank facility to 2029; US$1.5B notes to 2036",
+      "date": "2026-10-28",
+      "note": "Both from February 2026. They replaced a 1.84 billion bank facility due in April 2027 and repaid the 9.375% notes due in 2029. The bank facility runs to February 2029, with an optional extra year (2025 management report, PDF p10)."
+    }
+  },
+  {
+    "ticker": "FMG",
+    "year": 2026,
+    "year_end": "2026-06-30",
+    "cash": {
+      "value": 5074.0,
+      "unit": "USD million",
+      "note": "Cash and cash equivalents."
+    },
+    "debt_due_1y": {
+      "value": 375.0,
+      "unit": "USD million",
+      "note": "INCLUDES INTEREST. Excludes leases. Contractual cash flows, not discounted. Calculated: 238 (first 6 months) + 137 (next 6)."
+    },
+    "debt_due_1_to_5y": {
+      "value": 5015.0,
+      "unit": "USD million",
+      "note": "INCLUDES INTEREST. Excludes leases. Contractual cash flows, not discounted. Calculated: 874 + 4141."
+    },
+    "debt_due_after_5y": {
+      "value": 955.0,
+      "unit": "USD million",
+      "note": "INCLUDES INTEREST. Excludes leases. Contractual cash flows, not discounted."
+    },
+    "undrawn_facilities": {
+      "value": 1025.0,
+      "unit": "USD million",
+      "note": "The revolving bank facility, with nothing drawn."
+    },
+    "refinancing": {
+      "text": "RMB 14.2B loan to 2030 repaid older US dollar debt",
+      "date": "2026-06-30",
+      "note": "The loan, about 2,090 million USD, was drawn in September 2025 (p48). In the next weeks Fortescue repaid a 959 million USD loan and bought back 750 million USD of bonds. That it used this loan to do so is our reading. The bank facility runs to 28 July 2027, and 600 million USD of bonds are due in September 2027."
+    }
+  },
+  {
+    "ticker": "GMD",
+    "year": 2026,
+    "year_end": "2026-06-30",
+    "cash": {
+      "value": 488.335,
+      "unit": "AUD million",
+      "note": "Leaves out gold on hand and investments."
+    },
+    "debt_due_1y": {
+      "value": 39.629,
+      "unit": "AUD million",
+      "note": "INCLUDES INTEREST. Equipment loans 12898 + 12898, bank loan 6973 + 6860 (first and second six months). Leaves out leases."
+    },
+    "debt_due_1_to_5y": {
+      "value": 293.417,
+      "unit": "AUD million",
+      "note": "INCLUDES INTEREST. Equipment loans 26301 + 43233, bank loan 13871 + 210012 (1 to 2 years and 2 to 5 years). Leaves out leases."
+    },
+    "debt_due_after_5y": {
+      "value": 0.0,
+      "unit": "AUD million",
+      "note": "INCLUDES INTEREST. The table shows nothing due after 5 years. Leaves out leases."
+    },
+    "undrawn_facilities": {
+      "value": 100.0,
+      "unit": "AUD million",
+      "note": "Main bank facility of 300, with 200 drawn."
+    },
+    "refinancing": {
+      "text": "A$300M bank loan to March 2028; plans to raise it to A$1B",
+      "date": "2026-10-22",
+      "note": "At 30 September 2026, 200 million was drawn and 100 million undrawn. Raising it to 1 billion, with more banks, depends on the merger with Vault Minerals being completed. That was planned for 26 November 2026, and we have no company filing that confirms it. The March 2028 date is from the 2026 annual report (PDF p77). Cash, gold on hand and investments were 598.0 million and equipment loans 84 million (p1, p8). The link is a copy of the ASX announcement on Market Index."
+    }
+  },
+  {
+    "ticker": "KIO",
+    "year": 2025,
+    "year_end": "2025-12-31",
+    "cash": {
+      "value": 15117.0,
+      "unit": "ZAR million",
+      "note": "Cash and cash equivalents. Most of it is held with companies in the Anglo American group, Kumba's parent."
+    },
+    "debt_due_1y": {
+      "value": 0.0,
+      "unit": "ZAR million",
+      "note": "PRINCIPAL ONLY. Excludes leases. Nothing was borrowed."
+    },
+    "debt_due_1_to_5y": {
+      "value": 0.0,
+      "unit": "ZAR million",
+      "note": "PRINCIPAL ONLY. Excludes leases. Nothing was borrowed."
+    },
+    "debt_due_after_5y": {
+      "value": 0.0,
+      "unit": "ZAR million",
+      "note": "PRINCIPAL ONLY. Excludes leases. Nothing was borrowed."
+    },
+    "undrawn_facilities": {
+      "value": 24500.0,
+      "unit": "ZAR million",
+      "note": "Calculated: 16000 facility with nothing drawn + 8500 (510 million US dollar facility, nothing drawn, in rand as published). Published in billions. Lines the lender can cancel at any time are not counted. Part of it is lent by the Anglo American group."
+    },
+    "refinancing": {
+      "text": "Nothing borrowed; R16 billion bank facility to May 2029",
+      "date": "2025-12-31",
+      "note": "The two rand facilities run to 15 and 23 May 2029. The 2.0 billion ZAR drawn at the end of 2024 was repaid in 2025. The 510 million USD facility runs to June 2026."
+    }
+  },
+  {
+    "ticker": "LUN",
+    "year": 2025,
+    "year_end": "2025-12-31",
+    "cash": {
+      "value": 296.2,
+      "unit": "USD million",
+      "note": "Cash and cash equivalents. Leaves out cash at Eagle, which was being sold."
+    },
+    "debt_due_1y": {
+      "value": 180.8,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. Excludes leases, which have their own column."
+    },
+    "debt_due_1_to_5y": {
+      "value": 60.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. Excludes leases, which have their own column."
+    },
+    "debt_due_after_5y": {
+      "value": 0.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. Excludes leases, which have their own column."
+    },
+    "undrawn_facilities": {
+      "value": 1690.0,
+      "unit": "USD million",
+      "note": "Calculated: 1750.0 bank facility - 60.0 drawn."
+    },
+    "refinancing": {
+      "text": "Term loan repaid 2025; bank line rising to up to US$4.5B",
+      "date": "2025-12-31",
+      "note": "The 1,150 million USD term loan was repaid in April 2025 with money from selling two mines (p40). In February 2026 lenders agreed to raise the bank facility from 1.75 to 4.5 billion USD, with 2.25 billion available at first, and to extend it from 2029 to 2031 (p8)."
+    }
+  },
+  {
+    "ticker": "MIN",
+    "year": 2026,
+    "year_end": "2026-06-30",
+    "cash": {
+      "value": 1562.0,
+      "unit": "AUD million",
+      "note": "Cash and cash equivalents."
+    },
+    "debt_due_1y": {
+      "value": 692.0,
+      "unit": "AUD million",
+      "note": "INCLUDES INTEREST. Notes 441 + loan facility 49 + equipment finance 202. Excludes leases. Other borrowings aren't in the table."
+    },
+    "debt_due_1_to_5y": {
+      "value": 4604.0,
+      "unit": "AUD million",
+      "note": "INCLUDES INTEREST. Notes 366 + 3734; loan facility 47 + 159; equipment finance 154 + 144. Excludes leases. Other borrowings aren't in the table."
+    },
+    "debt_due_after_5y": {
+      "value": 2177.0,
+      "unit": "AUD million",
+      "note": "INCLUDES INTEREST. Notes 2109 + loan facility 68. Higher than in 2025 because notes due in 2027 and 2028 were replaced by notes due up to 2034 (p137). Excludes leases. Other borrowings aren't in the table."
+    },
+    "undrawn_facilities": {
+      "value": 800.0,
+      "unit": "AUD million",
+      "note": "All of it is the revolving facility. Excludes asset finance."
+    },
+    "refinancing": {
+      "text": "US$2.0 billion new notes in FY2026, due 2031 to 2034",
+      "date": "2026-06-30",
+      "note": "US$700 million due April 2031, US$650 million due May 2032 and US$650 million due May 2034. They repaid all the notes due in 2027 and US$350 million of those due in October 2028. The company expects to repay the other US$750 million of the 2028 notes once its deal with POSCO completes (p28). The 800 million AUD bank facility was signed on 28 June 2024 for three years."
+    }
+  },
+  {
+    "ticker": "MMI",
+    "year": 2025,
+    "year_end": "2025-12-31",
+    "cash": {
+      "value": 57.463,
+      "unit": "AUD million",
+      "note": "Leaves out 5302 of restricted cash."
+    },
+    "debt_due_1y": {
+      "value": 45.597,
+      "unit": "AUD million",
+      "note": "INCLUDES INTEREST, the filing says, but the amounts are the same or nearly the same as on the balance sheet. Leaves out leases. In February 2026, after year-end, the final due date moved from March to December 2027."
+    },
+    "debt_due_1_to_5y": {
+      "value": 13.294,
+      "unit": "AUD million",
+      "note": "INCLUDES INTEREST, the filing says, but the amounts are the same or nearly the same as on the balance sheet. Leaves out leases."
+    },
+    "debt_due_after_5y": {
+      "value": 0.0,
+      "unit": "AUD million",
+      "note": "INCLUDES INTEREST. The table has no debt due after 5 years, and its other columns make up the total."
+    },
+    "undrawn_facilities": {
+      "value": 0.0,
+      "unit": "AUD million",
+      "note": "The filing says every part of the loan was fully drawn."
+    },
+    "refinancing": {
+      "text": "Due date moved from March to December 2027",
+      "date": "2026-11-27",
+      "note": "The due date was moved in February 2026 (half-year report, PDF p24). In November 2026 the largest part, about US$17.8M of US$23.2M, became interest-only, with the full amount due in December 2027."
+    }
+  },
+  {
+    "ticker": "NEM",
+    "year": 2025,
+    "year_end": "2025-12-31",
+    "cash": {
+      "value": 7647.0,
+      "unit": "USD million",
+      "note": "Cash and cash equivalents."
+    },
+    "debt_due_1y": {
+      "value": 0.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. Excludes leases. Nothing due."
+    },
+    "debt_due_1_to_5y": {
+      "value": 938.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. Excludes leases. Calculated: 267 due in 2029 + 671 due in 2030."
+    },
+    "debt_due_after_5y": {
+      "value": 4405.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. Excludes leases."
+    },
+    "undrawn_facilities": {
+      "value": 4000.0,
+      "unit": "USD million",
+      "note": "The main bank facility, not drawn."
+    },
+    "refinancing": {
+      "text": "Repaid US$3.4 billion of notes in 2025; none due until 2029",
+      "date": "2025-12-31",
+      "note": "The amount repaid was 3448 million USD (p181). The 4.0 billion USD bank facility runs to February 2029 (p180)."
+    }
+  },
+  {
+    "ticker": "NIC",
+    "year": 2025,
+    "year_end": "2025-12-31",
+    "cash": {
+      "value": 323.3273,
+      "unit": "USD million",
+      "note": "Cash and cash equivalents. Leaves out a cash reserve of 33435076, held for lenders."
+    },
+    "debt_due_1y": {
+      "value": 201.8472,
+      "unit": "USD million",
+      "note": "INCLUDES INTEREST."
+    },
+    "debt_due_1_to_5y": {
+      "value": 1449.3937,
+      "unit": "USD million",
+      "note": "INCLUDES INTEREST. The table's periods were added up."
+    },
+    "debt_due_after_5y": {
+      "value": 0.0,
+      "unit": "USD million",
+      "note": "INCLUDES INTEREST. Shown as nil in the table."
+    },
+    "undrawn_facilities": {
+      "value": null,
+      "unit": "",
+      "note": "No undrawn figure is given. A 50 million revolving loan was repaid in October 2025, but the report doesn't say if it could be drawn again (PDF p92)."
+    },
+    "refinancing": {
+      "text": "New US$450 million bank loans to June 2030",
+      "date": "2026-06-30",
+      "note": "A 350 million USD term loan and a 100 million USD revolving loan, agreed in April 2026. They repaid 398 million USD of bank loans due in 2028 and 2029. The 800 million USD notes are due in September 2030. After June 2026 it also signed an unsecured 169 million USD loan, to be used if needed to buy 17.5% of another project."
+    }
+  },
+  {
+    "ticker": "NST",
+    "year": 2026,
+    "year_end": "2026-06-30",
+    "cash": {
+      "value": 1018.1,
+      "unit": "AUD million",
+      "note": "Cash and cash equivalents. Excludes gold bars waiting to be sold, which the company counts in its own net cash."
+    },
+    "debt_due_1y": {
+      "value": 284.1,
+      "unit": "AUD million",
+      "note": "INCLUDES INTEREST. Equipment finance 115.2 + 115.3, notes 26.8 + 26.8. Excludes leases."
+    },
+    "debt_due_1_to_5y": {
+      "value": 579.7,
+      "unit": "AUD million",
+      "note": "INCLUDES INTEREST. Equipment finance 127.8 + 237.9, notes 53.5 + 160.5. Excludes leases."
+    },
+    "debt_due_after_5y": {
+      "value": 980.5,
+      "unit": "AUD million",
+      "note": "INCLUDES INTEREST. Notes 980.5. Excludes leases."
+    },
+    "undrawn_facilities": {
+      "value": 1750.0,
+      "unit": "AUD million",
+      "note": "The revolving bank facilities, with nothing drawn. Excludes facilities for guarantees."
+    },
+    "refinancing": {
+      "text": "New A$1.75 billion bank facilities to 2030 and 2031",
+      "date": "2026-06-30",
+      "note": "Agreed on 25 March 2026, replacing 1.5 billion AUD due in December 2027 and December 2028. Half ends on 1 March 2030 and half on 1 March 2031. The US$600 million notes are due on 12 April 2033."
+    }
+  },
+  {
+    "ticker": "RIO",
+    "year": 2025,
+    "year_end": "2025-12-31",
+    "cash": {
+      "value": 8872.0,
+      "unit": "USD million",
+      "note": "Cash and cash equivalents. Another 363 is in term deposits longer than 3 months and is not counted. Rio's own net_debt subtracts it."
+    },
+    "debt_due_1y": {
+      "value": 738.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. Excludes leases. Before the effect of swaps."
+    },
+    "debt_due_1_to_5y": {
+      "value": 7456.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. Excludes leases. Before the effect of swaps. Calculated: 1158 in 1 to 2 years + 6298 in 2 to 5 years."
+    },
+    "debt_due_after_5y": {
+      "value": 13906.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. Excludes leases. Before the effect of swaps."
+    },
+    "undrawn_facilities": {
+      "value": 8242.0,
+      "unit": "USD million",
+      "note": "Calculated: group bank facility 7500 + 742 available to subsidiaries for their own use only."
+    },
+    "refinancing": {
+      "text": "US$9 billion of bonds issued in March 2025",
+      "date": "2025-12-31",
+      "note": "The bonds repaid a 7 billion USD bridge loan used to buy Arcadium Lithium. The 7.5 billion USD bank facility runs to November 2028."
+    }
+  },
+  {
+    "ticker": "RMS",
+    "year": 2026,
+    "year_end": "2026-06-30",
+    "cash": {
+      "value": 608.398,
+      "unit": "AUD million",
+      "note": "Leaves out gold on hand."
+    },
+    "debt_due_1y": {
+      "value": 0.0,
+      "unit": "AUD million",
+      "note": "INCLUDES INTEREST. No loans. Leaves out leases: 19287 is due in this period."
+    },
+    "debt_due_1_to_5y": {
+      "value": 0.0,
+      "unit": "AUD million",
+      "note": "INCLUDES INTEREST. No loans. Leaves out leases: 39719 is due in this period."
+    },
+    "debt_due_after_5y": {
+      "value": 0.0,
+      "unit": "AUD million",
+      "note": "INCLUDES INTEREST. No loans. Leaves out leases."
+    },
+    "undrawn_facilities": {
+      "value": 500.0,
+      "unit": "AUD million",
+      "note": "Bank facility, not used."
+    },
+    "refinancing": {
+      "text": "A$500M bank facility to March 2031, not used",
+      "date": "2026-02-20",
+      "note": "Replaced one of 175 million on 19 February 2026."
+    }
+  },
+  {
+    "ticker": "S32",
+    "year": 2026,
+    "year_end": "2026-06-30",
+    "cash": {
+      "value": 2134.0,
+      "unit": "USD million",
+      "note": "Cash and cash equivalents."
+    },
+    "debt_due_1y": {
+      "value": 439.0,
+      "unit": "USD million",
+      "note": "INCLUDES INTEREST. Excludes leases. Calculated: notes 30 + other 409."
+    },
+    "debt_due_1_to_5y": {
+      "value": 122.0,
+      "unit": "USD million",
+      "note": "INCLUDES INTEREST. Excludes leases. Calculated: notes 122 + other 0."
+    },
+    "debt_due_after_5y": {
+      "value": 730.0,
+      "unit": "USD million",
+      "note": "INCLUDES INTEREST. Excludes leases. Calculated: notes 730 + other 0."
+    },
+    "undrawn_facilities": {
+      "value": 1400.0,
+      "unit": "USD million",
+      "note": "The main bank facility, not drawn."
+    },
+    "refinancing": {
+      "text": "No loan due soon; US$700 million of notes due in 2032",
+      "date": "2026-06-30",
+      "note": "The 1.4 billion USD bank facility runs to December 2028 (p217). Short-term debt is mostly 379 million USD of cash held for part-owned mines. Selling the aluminium businesses to Alcoa, agreed in June 2026, would bring in up to 5.6 billion USD (p9)."
+    }
+  },
+  {
+    "ticker": "SCCO",
+    "year": 2025,
+    "year_end": "2025-12-31",
+    "cash": {
+      "value": 4304.6,
+      "unit": "USD million",
+      "note": "Cash and cash equivalents. Excludes short-term investments of 604.6, a separate line."
+    },
+    "debt_due_1y": {
+      "value": 0.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. The three periods add up to the face value of 6851.2. Excludes leases. The bond repayment schedule lists nothing for the next year."
+    },
+    "debt_due_1_to_5y": {
+      "value": 51.2,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. The three periods add up to the face value of 6851.2. Excludes leases."
+    },
+    "debt_due_after_5y": {
+      "value": 6800.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. The three periods add up to the face value of 6851.2. Excludes leases."
+    },
+    "undrawn_facilities": {
+      "value": null,
+      "unit": "",
+      "note": "Not published. The 10-K describes no undrawn bank facility: all the debt is bonds."
+    },
+    "refinancing": {
+      "text": "New US$1 billion notes to 2032; US$500 million repaid in 2025",
+      "date": "2025-12-31",
+      "note": "Minera México issued the notes on 5 February 2025, to pay for investment in Mexico and general needs. The text gives the rate as 5.625%, but the debt table on p151 says 5.250%. The next bond due is 51.2 million in 2028."
+    }
+  },
+  {
+    "ticker": "SFR",
+    "year": 2026,
+    "year_end": "2026-06-30",
+    "cash": {
+      "value": 352.629,
+      "unit": "USD million",
+      "note": "Cash and cash equivalents. Includes short-term deposits of one to three months."
+    },
+    "debt_due_1y": {
+      "value": 0.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. No loans are drawn."
+    },
+    "debt_due_1_to_5y": {
+      "value": 0.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. No loans are drawn."
+    },
+    "debt_due_after_5y": {
+      "value": 0.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. No loans are drawn."
+    },
+    "undrawn_facilities": {
+      "value": 650.0,
+      "unit": "USD million",
+      "note": "The revolving facility of 650 million, with nothing drawn. Excludes 43.5 million euros of undrawn tax and short-term credit lines (p203)."
+    },
+    "refinancing": {
+      "text": "US$650 million revolver to March 2029, fully repaid",
+      "date": "2026-06-30",
+      "note": "Set up in March 2025 to repay the loans for the MATSA and Motheo mines. It was repaid in the June 2026 quarter and can be drawn again until 30 March 2029."
+    }
+  },
+  {
+    "ticker": "VALE",
+    "year": 2025,
+    "year_end": "2025-12-31",
+    "cash": {
+      "value": 7372.0,
+      "unit": "USD million",
+      "note": "Cash and cash equivalents. Another 194 is in short-term investments and is not counted."
+    },
+    "debt_due_1y": {
+      "value": 323.0,
+      "unit": "USD million",
+      "note": "PRINCIPAL ONLY. Excludes leases."
+    },
+    "debt_due_1_to_5y": {
+      "value": null,
+      "unit": "",
+      "note": "PRINCIPAL ONLY. Excludes leases. Not published. The filing's periods don't split at 5 years: 1700 is due in 2027, 986 in 2028, 3457 in 2029, 3582 in 2030 to 2032 and 7891 after that. Leaves out the subordinated notes, due in 2056."
+    },
+    "debt_due_after_5y": {
+      "value": null,
+      "unit": "",
+      "note": "PRINCIPAL ONLY. Excludes leases. Not published. The filing's periods don't split at 5 years: 1700 is due in 2027, 986 in 2028, 3457 in 2029, 3582 in 2030 to 2032 and 7891 after that. Leaves out the subordinated notes, due in 2056."
+    },
+    "undrawn_facilities": {
+      "value": 5000.0,
+      "unit": "USD million",
+      "note": "Three main bank facilities: 3000 to 2029, and 1500 and 500 to 2030. Published in billions. The financial statements give the same total but still describe two facilities."
+    },
+    "refinancing": {
+      "text": "Raised about US$5.5 billion in 2025, some due in 2056",
+      "date": "2025-12-31",
+      "note": "5468 million USD of new loans and bonds, including 750 million of subordinated notes due in 2056 (p58). The average time left on its debt was 8.4 years (2025 20-F p124). Only 323 million falls due in 2026 (p54). The main bank facilities run to 2029 and 2030 (2025 20-F p124)."
+    }
+  }
+];
+
 // The newest year-end in these figures
 const NEWEST_DATE = "2026-06-30";

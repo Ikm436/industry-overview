@@ -23,7 +23,7 @@ Run the tests with `.venv/bin/python -m pytest`.
 
 ## Web version
 
-`web/` has the same two pages in plain HTML, CSS and JavaScript, plus a business description, revenue by customer location, a map of each company's main mines, circles comparing the size of each metal's world market, ten years of each metal's price compared with its normal level, how often each metal's price has slumped during a 3 or 5 year loan, five years of each company's debt, how close six of them are to their lenders' limits, and how far prices could fall before they only cover each miner's costs. Open `web/index.html` in a browser; there is nothing to install or run.
+`web/` has the same two pages in plain HTML, CSS and JavaScript, plus a business description, revenue by customer location, a map of each company's main mines, circles comparing the size of each metal's world market, ten years of each metal's price compared with its normal level, how often each metal's price has slumped during a 3 or 5 year loan, five years of each company's debt, how close six of them are to their lenders' limits, how far prices could fall before they only cover each miner's costs, and when each company's debt falls due. Open `web/index.html` in a browser; there is nothing to install or run.
 
 | File | What it does |
 |---|---|
@@ -50,6 +50,14 @@ The room is my estimate. Lenders use their own definitions, so their ratios can 
 Room is 1 - cost / price: how far the price could fall before it only covers the cost. A cost and a price are paired only when the company, metal, year and unit all match, so Australian, Canadian and US dollars are never mixed.
 
 Companies measure costs in different ways, so only compare rows with the same cost type. Hollow dots are costs that leave something out, so the real room is smaller. A mine is marked as sold when the notes give a sale date after that year-end.
+
+### How debt falling due is worked out
+
+Cover is (cash + undrawn bank loans) / debt due within a year, from each company's newest year. The second chart splits all of a company's debt into within 1 year, 1 to 5 years and after 5 years.
+
+- If undrawn loans aren't published, or are in a different currency from the cash, only cash is counted and the row says "cash only". Currencies are never converted, and a blank is never treated as zero.
+- Some companies include future interest in these figures and others only the loan amount, so the two types aren't exactly comparable. Each row says which it is. Leases are left out.
+- "Changed since" means the newest refinancing information is dated after that year-end. The bars don't include it.
 
 ## Update the figures
 

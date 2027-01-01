@@ -227,6 +227,23 @@ svg:not(.zoomed) .metal:hover > circle { fill: #39383e; }
 .trend circle { fill: var(--ink); outline: none; }
 .trend circle:focus-visible { stroke: var(--copper); stroke-width: 5px; }
 
+/* When debt falls due. Each row's --metal comes from app.js, and the keys are grey */
+.due { margin: 0 -8px 16px; }
+.due li { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; padding: 6px 8px 8px; border-radius: 6px; font-variant-numeric: tabular-nums; scroll-margin-bottom: 460px; transition: opacity 0.3s; }
+.due li:hover, .due .picked { background: #222225; }
+.due li:focus-visible { outline: 2px solid var(--copper); }
+.due b { font-weight: 600; white-space: nowrap; }
+.due small { font-size: 14px; }
+.due li > div { grid-column: 1 / -1; position: relative; display: flex; gap: 2px; height: 10px; margin-top: 6px; }
+.due li > div > div { min-width: 2px; background: var(--metal); }
+.due .second { opacity: 0.5; }
+.due .third { opacity: 0.22; }
+.due .limit-mark { position: absolute; top: -4px; transform: translateX(-50%); }
+#cover li > div { background: #262528; }
+.first-key, .second-key, .third-key { background: var(--muted); }
+.second-key { opacity: 0.5; }
+.third-key { opacity: 0.22; }
+
 /* Narrow windows: one column, with the switch above the name */
 @media (max-width: 800px) {
   body { padding: 20px 16px; }

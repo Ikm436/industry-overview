@@ -204,6 +204,45 @@ assert.equal(words["measure unclear, no by-products"], "unclear");
 assert.ok(run("PAIRS").every((pair, _, all) => all.every((other) => other.name !== pair.name || other.cost_basis === pair.cost_basis))); // or a line would mix two kinds of cost
 assert.deepEqual(run("costTrends().map((metal) => metal.commodity)"), ["gold", "copper", "iron ore", "nickel", "zinc", "silver", "steelmaking coal"]);
 
+// When debt falls due. Made-up miners first: a blank or another currency is never counted, and never turned into zero
+const owes = (oneYear, cash, undrawn, more) => ({
+  ticker: "BHP", year_end: "2025-12-31", debt_due_1y: { value: oneYear, unit: "USD million", note: "PRINCIPAL ONLY." }, debt_due_1_to_5y: { value: 30, unit: "USD million" },
+  debt_due_after_5y: { value: 50, unit: "USD million" }, cash: { value: cash, unit: "USD million" }, undrawn_facilities: { value: undrawn, unit: "USD million" }, refinancing: { date: "2025-12-31" }, ...more,
+});
+const covered = (...miners) => run(`debtCover(${JSON.stringify(miners)})`).map((row) => [row.cover, row.cashOnly, row.needsLoans]);
+assert.deepEqual(covered(owes(20, 30, 10)), [[2, false, false]]);
+assert.deepEqual(covered(owes(20, 30, 0)), [[1.5, false, false]]); // a published zero isn't a blank
+assert.deepEqual(covered(owes(20, 30, null)), [[1.5, true, false]]);
+assert.deepEqual(covered(owes(20, 30, 10, { undrawn_facilities: { value: 10, unit: "AUD million" } })), [[1.5, true, false]]);
+assert.deepEqual(covered(owes(20, 10, 20), owes(20, 10, 0), owes(0, 10, 20)), [[0.5, false, true], [1.5, false, true]]); // least first, and nothing due is left out
+const heading = (...miners) => run(`coverTitle(${JSON.stringify(miners)})`);
+assert.equal(heading(owes(20, 30, 10)), "Every miner could cover the next year's debt with cash alone");
+assert.equal(heading(owes(20, 10, 0), owes(20, 30, 0)), "1 of 2 miners couldn't cover the next year's debt"); // the loans wouldn't be enough, so it isn't counted twice
+assert.equal(heading(owes(20, 10, 0), owes(20, 10, 20)), "1 of 2 miners couldn't cover the next year's debt, and 1 of 2 would need its undrawn bank loans");
+assert.deepEqual(run(`debtSplit(${JSON.stringify([owes(20, 1, 1)])})`)[0].shares, [20, 30, 50]);
+assert.deepEqual(run(`debtSplit(${JSON.stringify([owes(20, 1, 1, { debt_due_after_5y: { value: null, unit: "" } })])})`), []);
+
+// Then the real ones, worked out separately
+const cover = run("debtCover(DEBT_DUE)");
+assert.equal(run("DEBT_DUE.length"), 25);
+assert.equal(cover.length, 19);
+assert.deepEqual(run("DEBT_DUE.filter((miner) => miner.debt_due_1y.value === 0).map((miner) => miner.ticker)").sort(), ["AEM", "KIO", "NEM", "RMS", "SCCO", "SFR"]);
+assert.deepEqual(cover.slice(0, 5).map((row) => `${row.ticker} ${row.cover.toFixed(1)}${row.cashOnly ? " cash only" : ""}`), ["MMI 1.3", "NIC 1.6 cash only", "29M 2.2 cash only", "FM 2.6", "MIN 3.4"]);
+assert.deepEqual(cover.filter((row) => row.needsLoans).map((row) => [row.ticker, row.debt_due_1y.value, row.cash.value]), [["FM", 785, 716]]);
+assert.equal(run("coverTitle(DEBT_DUE)"), "Every miner could cover the next year's debt, but 1 of 25 would need its undrawn bank loans");
+const splits = run("debtSplit(DEBT_DUE)");
+assert.equal(splits.length, 21);
+const splitOf = Object.fromEntries(splits.map((row) => [row.ticker, row.shares.map((share) => share.toFixed(0)).join(" / ")]));
+assert.deepEqual([splitOf.MMI, splitOf.MIN, splitOf.CIA], ["77 / 23 / 0", "9 / 62 / 29", "8 / 31 / 61"]);
+assert.ok(splits.every((row, i) => i === 0 || row.shares[0] <= splits[i - 1].shares[0])); // most due within a year first
+assert.ok(run("DEBT_DUE").every((miner) => /^(INCLUDES INTEREST|PRINCIPAL ONLY)/.test(miner.debt_due_1y.note))); // or a row would get the wrong label
+assert.deepEqual(run("DEBT_DUE.filter(changedSince).map((miner) => miner.ticker)"), ["29M", "AIS", "CIA", "EVN", "FM", "GMD", "MMI", "NIC"]);
+assert.deepEqual(run("[1.26, 13.76, 2576.9].map(times)"), ["1.3x", "14x", "2,577x"]);
+
+assert.equal(run('shortNote("Debt", "PRINCIPAL ONLY. Excludes leases.")'), "");
+assert.equal(run('shortNote("Debt", "INCLUDES INTEREST. Notes 30 + other 409. Leaves out leases.")'), "<small>Debt: Notes 30 + other 409.</small>");
+assert.equal(run('shortNote("Debt", "PRINCIPAL ONLY. Excludes leases and the swaps.")'), "<small>Debt: Excludes leases and the swaps.</small>"); // says more than the page does
+
 // Every name app.js fills in is on the page
 const html = fs.readFileSync(`${__dirname}/index.html`, "utf8");
 const names = [...fs.readFileSync(`${__dirname}/app.js`, "utf8").matchAll(/fill\("([^"]+)"/g)].map((match) => match[1]);

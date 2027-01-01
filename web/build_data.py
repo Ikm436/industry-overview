@@ -1,16 +1,39 @@
 """Saves the figures the web page needs as data.js. Run it after updating mining_data: python web/build_data.py"""
+import csv
 import json
 import re
 from datetime import datetime
 from pathlib import Path
 
+import mining_data
 from mining_data import about, covenant_limits, customer_locations, load, markets, mines
 
 METRICS = ["revenue", "ebitda", "ebitda_margin", "net_debt", "revenue_share", "revenue_share_calculated", "production", "total_debt", "net_debt_calculated_to_ebitda"]
 DEBT_LIMITS = ["net debt to EBITDA", "debt to EBITDA", "leverage ratio"]  # Evolution calls its limit a leverage ratio
+DEBT_DUE = ["debt_due_1y", "debt_due_1_to_5y", "debt_due_after_5y", "cash", "undrawn_facilities"]
+LENDING_TERMS = Path(mining_data.__file__).with_name("lending_terms.csv")  # lending_terms() gives the text, but only the file has its date and notes
 MILLIONS = {"million": 1, "thousand": 1 / 1000}  # customer locations come in the unit each company reports in, but revenue is always in millions
 SOLD = re.compile(r"sold (?:on )?(\d{1,2} \w+ \d{4})")  # finds "sold on 1 December 2025" in the notes
 OUTPUT = Path(__file__).with_name("data.js")
+
+
+def debt_due():
+    """One entry per miner for its newest year: what it owes and when, what it has to pay with, and its newest refinancing."""
+    rows = load(metric=DEBT_DUE, asset="group")
+    years = {}
+    for row in rows:
+        years[row["ticker"]] = max(row["fiscal_year"], years.get(row["ticker"], 0))
+    newest = {}
+    for row in rows:
+        ticker = row["ticker"]
+        if row["fiscal_year"] == years[ticker]:
+            miner = newest.setdefault(ticker, {"ticker": ticker, "year": years[ticker], "year_end": row["period_end"]})
+            miner[row["metric"]] = {"value": row["std_value"], "unit": row["std_unit"], "note": row["notes"]}
+    with LENDING_TERMS.open(encoding="utf-8", newline="") as file:
+        for row in csv.DictReader(file):
+            if row["field"] == "refinancing":
+                newest[row["ticker"]]["refinancing"] = {"text": row["text"], "date": row["as_of"], "note": row["notes"]}
+    return list(newest.values())
 
 
 def build():
@@ -64,6 +87,8 @@ def build():
         "const COSTS = [\n" + ",\n".join(costs) + "\n];\n"
         "\n// When a miner last sold a mine, if the notes give a date\n"
         f"const SALES = {json.dumps(sold, indent=2)};\n"
+        "\n// What each miner owes and when, in its newest year. A value of null means it isn't published\n"
+        f"const DEBT_DUE = {json.dumps(debt_due(), indent=2, ensure_ascii=False)};\n"
         "\n// The newest year-end in these figures\n"
         f"const NEWEST_DATE = {json.dumps(max(row['period_end'] for row in rows))};\n"
     )

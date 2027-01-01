@@ -317,6 +317,41 @@ function costTrends() {
   }).filter((metal) => metal.lines.some((line) => line.length > 1));
 }
 
+const PERIODS = { debt_due_1y: "Within 1 year", debt_due_1_to_5y: "1 to 5 years", debt_due_after_5y: "After 5 years" };
+const MOST_COVER = 5; // longer bars stop here, or the small ones would be too short to see
+
+// How many times each miner's cash and undrawn bank loans cover the debt due within a year. Least cover first
+function debtCover(miners) {
+  return miners.filter((miner) => miner.debt_due_1y.value > 0).map((miner) => {
+    const { debt_due_1y: due, cash, undrawn_facilities: loans } = miner;
+    const cashOnly = loans.value === null || loans.unit !== cash.unit; // not published, or in another currency
+    const undrawn = cashOnly ? 0 : loans.value;
+    return { ...miner, cashOnly, undrawn, needsLoans: due.value > cash.value, cover: (cash.value + undrawn) / due.value };
+  }).sort((a, b) => a.cover - b.cover);
+}
+
+// "Every miner could cover the next year's debt, but 1 of 25 would need its undrawn bank loans"
+function coverTitle(miners) {
+  const rows = debtCover(miners);
+  const short = rows.filter((row) => row.cover < 1).length;
+  const needLoans = rows.filter((row) => row.needsLoans && row.cover >= 1).length;
+  const start = short === 0 ? "Every miner could cover the next year's debt" : `${short} of ${miners.length} miners couldn't cover the next year's debt`;
+  if (needLoans === 0) return short === 0 ? `${start} with cash alone` : start;
+  return `${start}, ${short === 0 ? "but" : "and"} ${needLoans} of ${miners.length} would need ${needLoans === 1 ? "its" : "their"} undrawn bank loans`;
+}
+
+// How each miner's debt splits into the three periods, in %. Most due within a year first. Leaves out miners with no debt or no split
+function debtSplit(miners) {
+  return miners.map((miner) => {
+    const values = Object.keys(PERIODS).map((period) => miner[period].value);
+    const total = values.includes(null) ? null : values.reduce((a, b) => a + b);
+    return { ...miner, total, shares: total ? values.map((value) => (value / total) * 100) : [] };
+  }).filter((miner) => miner.total).sort((a, b) => b.shares[0] - a.shares[0]);
+}
+
+const debtType = (miner) => (miner.debt_due_1y.note.startsWith("INCLUDES INTEREST") ? "includes interest" : "loan amount only");
+const changedSince = (miner) => miner.refinancing.date > miner.year_end;
+
 
 // ---------- Putting them on the page ----------
 
@@ -619,7 +654,7 @@ function moveAlong(event) {
 
 // Fades the miners that don't produce the picked metal
 function showMiners(commodity) {
-  for (const item of document.querySelectorAll("#debt [data-ticker], #room [data-ticker]")) {
+  for (const item of document.querySelectorAll("#debt [data-ticker], #room [data-ticker], .due [data-ticker]")) {
     const makesIt = produces(item.dataset.ticker).some((row) => row.commodity === commodity);
     item.classList.toggle("picked", makesIt);
     item.classList.toggle("dim", commodity !== "all" && !makesIt);
@@ -705,6 +740,69 @@ function showCosts(commodity) {
   const none = PAIRS.some((pair) => wanted(pair.commodity)) ? "" : `No miner here publishes both a cost and a price for ${commodity}.`;
   fill("costs-none", none);
   fill("trends-none", none);
+}
+
+// "USD 1,747m". Tiny amounts keep a second decimal
+const amount = ({ value, unit }) => `${unit.slice(0, 3)} ${value.toLocaleString("en", { maximumFractionDigits: value < 1 ? 2 : 1 })}m`;
+const dayName = (date) => `${Number(date.slice(8))} ${monthName(date)}`; // "2025-12-31" becomes 31 December 2025
+const times = (cover) => `${cover.toLocaleString("en", { minimumFractionDigits: cover < 10 ? 1 : 0, maximumFractionDigits: cover < 10 ? 1 : 0 })}x`;
+const refinancingNote = (miner) => `<small>${changedSince(miner) ? "Update" : "Refinancing"}, ${dayName(miner.refinancing.date)}: ${miner.refinancing.text}</small>`;
+
+// A note without what the page already says: the type of debt, and that leases are left out. Nothing if that was all
+function shortNote(name, note) {
+  const rest = note.replace(/^(INCLUDES INTEREST|PRINCIPAL ONLY)\. ?/, "").replace(/(Excludes|Leaves out) leases\. ?/, "").trim();
+  return rest === "" ? "" : `<small>${name}: ${rest}</small>`;
+}
+
+// The sum behind one miner's cover, then its refinancing and the notes
+function coverNote(miner) {
+  const { cashOnly, cover } = debtCover([miner])[0];
+  const { debt_due_1y: due, cash, undrawn_facilities: loans } = miner;
+  const undrawn = loans.value === null ? "undrawn loans not published" : `undrawn loans ${amount(loans)}${cashOnly ? " (another currency, so not counted)" : ""}`;
+  return `${COMPANIES[miner.ticker]}, ${dayName(miner.year_end)}: ${amount(due)} due within a year. Cash ${amount(cash)}, ${undrawn}. Cover ${times(cover)}`
+    + `${refinancingNote(miner)}${shortNote("Debt", due.note)}${shortNote("Cash", cash.note)}${shortNote("Undrawn loans", loans.note)}`;
+}
+
+// What one miner owes in each period, then its refinancing and the notes
+function splitNote(miner) {
+  const { shares } = debtSplit([miner])[0];
+  const periods = Object.entries(PERIODS);
+  const amounts = periods.map(([period, name], i) => `${name.toLowerCase()} ${amount(miner[period])} (${shares[i].toFixed(0)}%)`);
+  const notes = periods.filter(([period], i) => i === 0 || miner[period].note !== miner[periods[i - 1][0]].note); // the same note only shows once
+  return `${COMPANIES[miner.ticker]}, ${dayName(miner.year_end)}: ${amounts.join(", ")}`
+    + refinancingNote(miner) + notes.map(([period, name]) => shortNote(name, miner[period].note)).join("");
+}
+
+// One row per miner: its name and labels, a number, and a bar
+function dueRow(miner, labels, number, words, bar) {
+  const marks = [...labels, debtType(miner), ...(changedSince(miner) ? ["changed since"] : [])];
+  return `<li tabindex="0" data-ticker="${miner.ticker}" style="--metal: ${COLOURS[mainMetal(miner.ticker)]}"><span>${COMPANIES[miner.ticker]} <small>${marks.join(", ")}</small></span><b>${number}</b>
+    <div role="img" aria-label="${words}">${bar}</div></li>`;
+}
+
+// Draws both charts of when debt falls due
+function drawDebtDue() {
+  const names = (miners) => miners.map((miner) => COMPANIES[miner.ticker]).join(", ");
+  fill("cover", debtCover(DEBT_DUE).map((row) => {
+    const width = (value) => (Math.min(value / row.debt_due_1y.value, MOST_COVER) / MOST_COVER) * 100;
+    const cash = width(row.cash.value);
+    const loans = width(row.cash.value + row.undrawn) - cash; // whatever still fits after the cash
+    const bar = `<div style="width: ${cash}%"></div>${loans > 0 ? `<div class="second" style="width: ${loans}%"></div>` : ""}<i class="limit-mark" style="left: ${100 / MOST_COVER}%"></i>`;
+    return dueRow(row, row.cashOnly ? ["cash only"] : [], times(row.cover), `Covers the debt due within a year ${times(row.cover)}`, bar);
+  }).join(""));
+  fill("cover-title", coverTitle(DEBT_DUE));
+  fill("cover-none", `Nothing due within a year: ${names(DEBT_DUE.filter((miner) => miner.debt_due_1y.value === 0))}.`);
+
+  const periods = Object.values(PERIODS);
+  const split = debtSplit(DEBT_DUE);
+  fill("due", split.map((row) => {
+    const bar = row.shares.map((share, i) => (share > 0 ? `<div class="${["", "second", "third"][i]}" style="width: ${share}%"></div>` : "")).join("");
+    const words = row.shares.map((share, i) => `${periods[i]} ${share.toFixed(0)}%`).join(", ");
+    return dueRow(row, [], amount({ value: row.total, unit: row.cash.unit }), words, bar);
+  }).join(""));
+  const unsplit = DEBT_DUE.filter((miner) => Object.keys(PERIODS).some((period) => miner[period].value === null));
+  const noDebt = DEBT_DUE.filter((miner) => Object.keys(PERIODS).every((period) => miner[period].value === 0));
+  fill("due-none", `No debt: ${names(noDebt)}. Doesn't publish this split: ${names(unsplit)}.`);
 }
 
 function showCommodity(commodity) {
@@ -807,6 +905,16 @@ function start() {
   trends.addEventListener("focusin", (event) => describePair("trends-note", trendHint, event.target.closest("circle") || undefined));
   trends.addEventListener("keydown", moveAlong);
   for (const action of ["mouseleave", "focusout"]) trends.addEventListener(action, () => describePair("trends-note", trendHint));
+  for (const [id, note] of [["cover", coverNote], ["due", splitNote]]) {
+    const list = document.getElementById(id);
+    const describe = (event) => {
+      const row = event?.target.closest("li");
+      fill(`${id}-note`, row ? note(DEBT_DUE.find((miner) => miner.ticker === row.dataset.ticker)) : "Point at a row, or tap it, to see the amounts.");
+    };
+    for (const action of ["mouseover", "focusin", "click"]) list.addEventListener(action, describe);
+    for (const action of ["mouseleave", "focusout"]) list.addEventListener(action, () => describe());
+    describe();
+  }
   showCompany(company.value); // .value, because a browser can remember the last pick after a refresh
   drawBubbles();
   drawPrices();
@@ -817,6 +925,7 @@ function start() {
   fill("room-note", roomHint);
   drawCosts();
   drawTrends();
+  drawDebtDue();
   describePair("costs-note", costHint);
   describePair("trends-note", trendHint);
   showCommodity("all");
