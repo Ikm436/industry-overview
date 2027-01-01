@@ -1,11 +1,15 @@
 """Saves the figures the web page needs as data.js. Run it after updating mining_data: python web/build_data.py"""
 import json
+import re
+from datetime import datetime
 from pathlib import Path
 
-from mining_data import about, customer_locations, load, markets, mines
+from mining_data import about, covenant_limits, customer_locations, load, markets, mines
 
-METRICS = ["revenue", "ebitda", "ebitda_margin", "net_debt", "revenue_share", "revenue_share_calculated", "production"]
+METRICS = ["revenue", "ebitda", "ebitda_margin", "net_debt", "revenue_share", "revenue_share_calculated", "production", "total_debt", "net_debt_calculated_to_ebitda"]
+DEBT_LIMITS = ["net debt to EBITDA", "debt to EBITDA", "leverage ratio"]  # Evolution calls its limit a leverage ratio
 MILLIONS = {"million": 1, "thousand": 1 / 1000}  # customer locations come in the unit each company reports in, but revenue is always in millions
+SOLD = re.compile(r"sold (?:on )?(\d{1,2} \w+ \d{4})")  # finds "sold on 1 December 2025" in the notes
 OUTPUT = Path(__file__).with_name("data.js")
 
 
@@ -18,7 +22,7 @@ def build():
         })
         for row in rows
     ]
-    descriptions, locations, places = {}, {}, {}
+    descriptions, locations, places, limits = {}, {}, {}, []
     for ticker in sorted({row["ticker"] for row in rows}):
         descriptions[ticker] = about(ticker)
         locations[ticker] = [
@@ -27,10 +31,24 @@ def build():
         places[ticker] = [
             {key: row[key] for key in ("mine", "region", "country", "commodity", "share", "latitude", "longitude")} for row in mines(ticker)
         ]
+        limits += [
+            {key: row[key] for key in ("ticker", "measure", "limit", "applies_from", "status", "notes")} for row in covenant_limits(ticker) if row["measure"] in DEBT_LIMITS
+        ]
+    limits.sort(key=lambda row: row["applies_from"])  # a blank date is the oldest, and sorts first
     metals = [
         {key: row[key] for key in ("commodity", "output", "output_unit", "price", "price_unit", "price_month", "value")}
         for row in markets()
     ]
+    costs, sales = [], {}
+    for row in load(metric=["unit_cost", "realised_price", "production"], asset="group"):
+        for date in SOLD.findall(row["notes"]):
+            sales[row["ticker"], row["commodity"]] = datetime.strptime(date, "%d %B %Y").date().isoformat()  # the newest one stays
+        if row["metric"] != "production" and row["std_value"] is not None:
+            costs.append(json.dumps({
+                "ticker": row["ticker"], "commodity": row["commodity"], "year": row["fiscal_year"], "year_end": row["period_end"], "metric": row["metric"],
+                "value": row["std_value"], "unit": row["std_unit"], "cost_basis": row["cost_basis"], "note": row["notes"],
+            }, ensure_ascii=False))
+    sold = [{"ticker": ticker, "commodity": commodity, "date": date} for (ticker, commodity), date in sales.items()]
     return "// Made by build_data.py, don't edit by hand. Rows run from the oldest year to the newest\nconst DATA = [\n" + ",\n".join(lines) + "\n];\n" + (
         "\n// What each company does, in words\n"
         f"const ABOUT = {json.dumps(descriptions, indent=2, ensure_ascii=False)};\n"
@@ -40,6 +58,14 @@ def build():
         f"const MINES = {json.dumps(places, indent=2, ensure_ascii=False)};\n"
         "\n// Each metal's world output, price, and the two multiplied together (value, in US$ billion). Biggest first\n"
         f"const MARKETS = {json.dumps(metals, indent=2, ensure_ascii=False)};\n"
+        "\n// The most debt lenders allow, as a multiple of EBITDA. Oldest first. A limit of null means the filing doesn't make it clear\n"
+        f"const LIMITS = {json.dumps(limits, indent=2, ensure_ascii=False)};\n"
+        "\n// What it costs each miner to produce a metal, and the price it got. Only compare costs with the same cost_basis\n"
+        "const COSTS = [\n" + ",\n".join(costs) + "\n];\n"
+        "\n// When a miner last sold a mine, if the notes give a date\n"
+        f"const SALES = {json.dumps(sold, indent=2)};\n"
+        "\n// The newest year-end in these figures\n"
+        f"const NEWEST_DATE = {json.dumps(max(row['period_end'] for row in rows))};\n"
     )
 
 

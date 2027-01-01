@@ -23,7 +23,7 @@ Run the tests with `.venv/bin/python -m pytest`.
 
 ## Web version
 
-`web/` has the same two pages in plain HTML, CSS and JavaScript, plus a business description, revenue by customer location, a map of each company's main mines, circles comparing the size of each metal's world market, ten years of each metal's price compared with its normal level, and how often each metal's price has slumped during a 3 or 5 year loan. Open `web/index.html` in a browser; there is nothing to install or run.
+`web/` has the same two pages in plain HTML, CSS and JavaScript, plus a business description, revenue by customer location, a map of each company's main mines, circles comparing the size of each metal's world market, ten years of each metal's price compared with its normal level, how often each metal's price has slumped during a 3 or 5 year loan, five years of each company's debt, how close six of them are to their lenders' limits, and how far prices could fall before they only cover each miner's costs. Open `web/index.html` in a browser; there is nothing to install or run.
 
 | File | What it does |
 |---|---|
@@ -37,6 +37,19 @@ Run the tests with `.venv/bin/python -m pytest`.
 | world.js | Country outlines for the mine map, simplified from [Natural Earth](https://www.naturalearthdata.com/) (public domain) |
 
 Test its calculations with `node web/test.js`.
+
+### How the debt charts work
+
+- **Five years of debt:** net debt divided by EBITDA for each company. A gap is a year when EBITDA was zero or negative. The 3x line is my guide, not a policy.
+- **Room before the limit:** how far EBITDA could fall before a company reaches the limit its lenders set, which is 1 - ratio / limit. It covers the six companies that publish a limit on debt compared with EBITDA, and uses the limit that applied on the newest year-end in the data.
+
+The room is my estimate. Lenders use their own definitions, so their ratios can differ.
+
+### How costs are compared with prices
+
+Room is 1 - cost / price: how far the price could fall before it only covers the cost. A cost and a price are paired only when the company, metal, year and unit all match, so Australian, Canadian and US dollars are never mixed.
+
+Companies measure costs in different ways, so only compare rows with the same cost type. Hollow dots are costs that leave something out, so the real room is smaller. A mine is marked as sold when the notes give a sale date after that year-end.
 
 ## Update the figures
 

@@ -128,6 +128,82 @@ for (const metal of five) {
 assert.equal(run("slumpTitle(slumps(HISTORY, 5))"), "Deep slumps hit 45% of nickel loans"); // iron ore is higher, but its history is shorter
 assert.ok(run("slumps(HISTORY, 3)").every((metal, i, all) => metal.loans[0].line.length === 37 && (i === 0 || metal.share <= all[i - 1].share)));
 
+// Five years of debt
+const lines = run("debtLines()");
+assert.equal(lines.length, 25);
+assert.ok(lines.every((line) => line.years.length === 5));
+const peaks = {};
+for (const { ticker, years, over } of lines) {
+  const peak = years.reduce((a, b) => (b.value > a.value ? b : a));
+  if (over) peaks[ticker] = `${peak.value.toFixed(2)} in ${peak.year}`;
+}
+assert.deepEqual(peaks, { FM: "3.72 in 2024", MIN: "5.94 in 2025", MMI: "4.80 in 2023", NIC: "3.19 in 2025" }); // worked out separately
+assert.equal(run("debtTitle(debtLines())"), "4 of 25 miners went over 3x in five years");
+const blank = lines.flatMap(({ ticker, years }) => years.filter((row) => row.value === null).map((row) => `${ticker} ${row.year}`));
+assert.deepEqual(blank, ["29M 2023", "GMD 2022", "GMD 2023", "MMI 2021", "MMI 2022"]);
+for (const name of blank) {
+  const [ticker, blankYear] = name.split(" ");
+  assert.ok(run(`get("${ticker}", "ebitda", ${blankYear})`) <= 0, name); // the page says a gap means EBITDA was zero or negative
+}
+const hollow = run('debtLines().flatMap(({ ticker, years }) => years.filter(partOfYear).map((row) => `${ticker} ${row.year}`))');
+assert.ok(["29M 2021", "NEM 2025", "SFR 2022"].every((name) => hollow.includes(name)) && !hollow.includes("SCCO 2021") && !hollow.includes("FM 2024")); // Southern Copper's warning is about something else
+
+// Room before the limit, on the newest date in the data
+const room = Object.fromEntries(run("debtRoom(NEWEST_DATE)").map((row) => [row.ticker, row]));
+assert.equal(run("NEWEST_DATE"), "2026-06-30");
+assert.deepEqual(Object.keys(room), ["NIC", "FM", "29M", "CIA", "VALE", "EVN"]); // least room first
+const show = (row) => `${row.ratio.toFixed(2)} of ${row.limit.limit}`;
+assert.deepEqual(Object.values(room).map(show), ["3.19 of 3.5", "3.11 of 4.75", "0.82 of 2", "1.57 of 4", "1.22 of 4.5", "0.02 of 2.5"]);
+assert.deepEqual(Object.values(room).filter((row) => row.onTotal).map((row) => row.ticker), ["VALE"]);
+assert.ok(Math.abs(room.VALE.ratio - 18879 / 15458) < 1e-9); // total debt / EBITDA
+const after = room.NIC.ratio / (1 - room.NIC.room); // if EBITDA falls by that much, the ratio is exactly at the limit
+assert.ok(Math.abs(after - 3.5) < 1e-9);
+assert.deepEqual(room.CIA.limit.later.map((row) => [row.applies_from, row.limit]), [["2027-04-01", null], ["2027-07-01", 3.5]]);
+assert.deepEqual(room["29M"].limit.later, []); // its later limit is the same, not lower
+assert.equal(run('limitOn("BHP", NEWEST_DATE) === undefined'), true);
+const autumn = run('debtRoom("2026-11-30")'); // First Quantum's limit is blank by then
+assert.deepEqual([autumn[5].ticker, autumn[5].room, autumn[5].limit.limit, autumn[5].limit.later[0].limit], ["FM", null, null, 3.5]); // unclear goes last
+for (const file of ["index.html", "app.js"]) assert.ok(!/breach/i.test(fs.readFileSync(`${__dirname}/${file}`, "utf8")), file); // these are my estimates, not the lenders' tests
+
+// Costs against price. Made-up rows first: only the same metal, year and unit can pair up
+const costRow = (metric, value, unit, more) => ({ ticker: "BHP", commodity: "gold", year: 2025, year_end: "2025-06-30", metric, value, unit, cost_basis: "", note: "", ...more });
+const paired = (...rows) => run(`costPairs(${JSON.stringify(rows)}, [])`).map((pair) => pair.room);
+assert.deepEqual(paired(costRow("unit_cost", 60, "AUD per oz"), costRow("realised_price", 80, "AUD per oz")), [25]);
+assert.deepEqual(paired(costRow("unit_cost", 60, "AUD per oz"), costRow("realised_price", 80, "USD per oz")), []);
+assert.deepEqual(paired(costRow("unit_cost", 60, "AUD per oz"), costRow("realised_price", 80, "AUD per oz", { year: 2024 })), []);
+assert.deepEqual(paired(costRow("unit_cost", 60, "AUD per oz"), costRow("realised_price", 80, "AUD per oz", { commodity: "silver" })), []);
+assert.deepEqual(paired(costRow("unit_cost", -5, "USD per lb"), costRow("realised_price", 4, "USD per lb")), [225]); // by-product sales more than cover the cost
+assert.deepEqual(paired(costRow("unit_cost", 5, "USD per lb"), costRow("realised_price", 4, "USD per lb")), [-25]);
+
+assert.deepEqual(run("spread([10, 50, 90], 14)"), [10, 50, 90]); // already far enough apart
+const moved = run("spread([10, 12, 13, 60], 14)");
+assert.ok(moved.every((height, i) => i === 0 || height - moved[i - 1] > 13.9));
+
+const newest = run("newestPairs()");
+const recent = newest.filter((pair) => pair.year >= 2025);
+assert.equal(recent.length, 23);
+const roomOf = Object.fromEntries(recent.map((pair) => [pair.name, pair.room.toFixed(1)]));
+const expectedRoom = { // worked out separately
+  "NST gold": "45.2", "ABX gold": "53.2", "EVN gold": "71.5", "ABX copper": "32.2", "NEM copper": "40.4", "FM copper": "54.1",
+  "CIA iron ore": "33.3", "KIO iron ore": "57.9", "VALE iron ore": "76.7", "S32 nickel": "17.2", "VALE nickel": "21.8",
+};
+for (const [name, value] of Object.entries(expectedRoom)) assert.equal(roomOf[name], value, name);
+assert.deepEqual(run('PAIRS.filter((pair) => pair.name === "CIA iron ore")').map((pair) => `${pair.year} ${pair.room.toFixed(0)}`), ["2022 69", "2023 44", "2024 42", "2025 34", "2026 33"]);
+for (const [i, pair] of recent.entries()) if (i > 0 && recent[i - 1].commodity === pair.commodity) assert.ok(pair.room >= recent[i - 1].room, pair.name); // least room first
+assert.deepEqual(newest.filter((pair) => pair.year < 2025).map((pair) => `${pair.name} ${pair.year}`).sort(), ["BHP energy coal 2023", "FMG iron ore 2023", "LUN nickel 2024", "MMI bauxite 2021", "S32 steelmaking coal 2024", "SFR copper 2023"]);
+assert.deepEqual(newest.filter((pair) => pair.sold).map((pair) => pair.name).sort(), ["LUN nickel", "S32 nickel", "S32 steelmaking coal"]); // not BHP's coal, which sold other mines
+assert.deepEqual(run("costTitle(newestPairs())"), { title: "Newmont zinc has the least room, at 20%", sold: "South32 nickel had less, at 17%, but that mine has been sold." });
+
+const words = Object.fromEntries(run("[...new Set(PAIRS.map((pair) => pair.cost_basis))].map((basis) => [basis, costWords(basis)])"));
+assert.equal(words["AISC, net of by-product credits"], "full running cost, after by-product sales");
+assert.equal(words["AISC, co-product"], "full running cost");
+assert.equal(words["C1, no by-products"], "mine cost only");
+assert.equal(words["net cash cost, net of by-product credits"], "mine cost only, after by-product sales");
+assert.equal(words["C1, net or gross unclear"], "mine cost only, by-products unclear");
+assert.equal(words["measure unclear, no by-products"], "unclear");
+assert.ok(run("PAIRS").every((pair, _, all) => all.every((other) => other.name !== pair.name || other.cost_basis === pair.cost_basis))); // or a line would mix two kinds of cost
+assert.deepEqual(run("costTrends().map((metal) => metal.commodity)"), ["gold", "copper", "iron ore", "nickel", "zinc", "silver", "steelmaking coal"]);
+
 // Every name app.js fills in is on the page
 const html = fs.readFileSync(`${__dirname}/index.html`, "utf8");
 const names = [...fs.readFileSync(`${__dirname}/app.js`, "utf8").matchAll(/fill\("([^"]+)"/g)].map((match) => match[1]);

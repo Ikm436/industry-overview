@@ -134,7 +134,7 @@ svg:not(.zoomed) .metal:hover > circle { fill: #39383e; }
 .ten-years { background: var(--muted); opacity: 0.6; }
 .newest-month { width: 4px; height: 18px; border-radius: 0; background: var(--text); vertical-align: middle; }
 .bad-price { border-radius: 0; background: var(--text); clip-path: polygon(0 15%, 100% 15%, 50% 90%); }
-.prices .legend span { margin-right: 12px; white-space: nowrap; } /* keeps each word next to its mark */
+.prices .legend span, .keys span { margin-right: 12px; white-space: nowrap; } /* keeps each word next to its mark */
 
 /* Deep slumps. It sits between the two grids, so it gets the full width */
 #industry-page .slumps { padding-right: 0; border: 0; }
@@ -158,6 +158,75 @@ svg:not(.zoomed) .metal:hover > circle { fill: #39383e; }
 .worst-key { height: 3px; border-radius: 0; background: var(--text); vertical-align: middle; }
 .limit-key { width: 20px; height: 0; border-top: 2px dashed var(--muted); border-radius: 0; vertical-align: middle; }
 
+/* Five years of debt. The metal's colour comes from app.js */
+#debt { display: block; width: calc(100% - 180px); height: 530px; margin: 0 0 12px 32px; overflow: visible; outline: none; } /* the names hang out to the right */
+#debt text { fill: var(--text); font-size: 15px; font-weight: 600; stroke: var(--page); stroke-width: 4px; paint-order: stroke; } /* the outline keeps words readable over lines */
+#debt .small { fill: var(--muted); font-size: 13px; font-weight: 400; }
+#debt .middle { text-anchor: middle; }
+.debt-name { overflow: visible; }
+.debt-name .short { display: none; }
+.zero { stroke: var(--line); }
+.guide { stroke: var(--text); stroke-dasharray: 5 4; opacity: 0.7; }
+.debt { --ink: #57555d; stroke: var(--ink); stroke-width: 1.5px; transition: opacity 0.3s; }
+.debt.over { --ink: var(--metal); stroke-width: 3px; }
+.debt.picked:not(.over) { --ink: #b4b2ba; }
+.debt.lit { --ink: var(--text); stroke-width: 3px; }
+.debt circle { fill: var(--ink); stroke-width: 1.5px; outline: none; }
+.debt .hollow { fill: var(--page); }
+.debt .here { stroke: var(--copper); stroke-width: 4px; }
+.hollow-key { border: 2px solid var(--muted); border-radius: 50%; }
+.debt-note { min-height: 92px; margin-top: 12px; font-size: 15px; } /* room for a long warning, so the page doesn't jump */
+.debt-note small { display: block; font-size: 14px; }
+.debt-note small::first-letter { text-transform: uppercase; }
+
+/* Room before the limit */
+#room { margin: 0 -8px 12px; }
+#room li { display: grid; grid-template-columns: 1fr auto; padding: 8px; border-radius: 6px; font-variant-numeric: tabular-nums; transition: opacity 0.3s; }
+#room li:hover, #room .picked { background: #222225; }
+#room li:focus-visible { outline: 2px solid var(--copper); }
+#room b { font-weight: 600; }
+#room li > div { grid-column: 1 / -1; position: relative; height: 10px; margin: 8px 0; background: #262528; }
+#room li > div > div { height: 100%; min-width: 2px; }
+#room small { grid-column: 1 / -1; font-size: 14px; }
+.limit-mark, .later-mark { width: 4px; height: 18px; border-radius: 0; background: var(--text); vertical-align: middle; }
+.later-mark { width: 8px; border: 2px solid var(--text); background: var(--page); }
+#room .limit-mark, #room .later-mark { position: absolute; top: -4px; transform: translateX(-50%); }
+
+/* Costs against price */
+#costs h3 { margin: 16px 0 4px; color: var(--text); font-size: 16px; font-weight: 600; }
+#costs ul { margin: 0 -8px; }
+#costs li { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; padding: 6px 8px 8px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+#costs li:hover { background: #222225; }
+#costs li:focus-visible { outline: 2px solid var(--copper); }
+#costs b { font-weight: 600; }
+#costs small { font-size: 14px; }
+#costs li div { grid-column: 1 / -1; position: relative; height: 14px; margin: 4px 7px 0; border-bottom: 1px solid var(--line); }
+#costs li i { position: absolute; transform: translateX(-50%); }
+#costs li .cost-room { top: 4px; height: 6px; transform: none; }
+.cost-room { border-radius: 0; background: var(--metal, var(--muted)); opacity: 0.45; }
+.cost-dot { border: 2px solid var(--metal, var(--muted)); border-radius: 50%; background: var(--metal, var(--muted)); }
+.cost-dot.hollow { background: var(--page); }
+#costs .cost-dot { top: 1px; }
+.price-mark { width: 3px; height: 14px; border-radius: 0; background: var(--text); vertical-align: middle; }
+#costs-older { margin-top: 16px; }
+.cost-note { position: sticky; bottom: 0; margin: 0; padding: 12px 0; border-top: 1px solid var(--line); background: var(--page); font-size: 15px; pointer-events: none; } /* stays in view while you move down the rows */
+.cost-note small { display: block; margin-top: 4px; font-size: 14px; }
+#costs li, .trend circle { scroll-margin-bottom: 260px; } /* so the Tab key never lands under the note */
+
+/* Is the room growing or shrinking? */
+#trends { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; margin-bottom: 16px; }
+#trends.one { grid-template-columns: minmax(0, 1fr); }
+#trends h3 { color: var(--text); font-size: 16px; font-weight: 600; }
+#trends li > svg { display: block; width: calc(100% - 60px); height: 244px; margin-left: 4px; overflow: visible; outline: none; } /* the names hang out to the right */
+#trends svg svg { overflow: visible; }
+#trends text { fill: var(--text); font-size: 13px; font-weight: 600; stroke: var(--page); stroke-width: 4px; paint-order: stroke; }
+#trends .small { fill: var(--muted); font-weight: 400; }
+.leader { stroke: var(--muted); opacity: 0.6; }
+.trend { --ink: var(--metal); stroke: var(--ink); stroke-width: 2px; }
+.trend.lit { --ink: var(--text); stroke-width: 3px; }
+.trend circle { fill: var(--ink); outline: none; }
+.trend circle:focus-visible { stroke: var(--copper); stroke-width: 5px; }
+
 /* Narrow windows: one column, with the switch above the name */
 @media (max-width: 800px) {
   body { padding: 20px 16px; }
@@ -174,4 +243,8 @@ svg:not(.zoomed) .metal:hover > circle { fill: #39383e; }
   .chips { flex-wrap: nowrap; overflow-x: auto; margin-right: -16px; padding: 4px 16px 4px 4px; } /* one row you swipe */
   .metal .name { font-size: calc(24px * var(--label)); transform: translateY(calc(30px * var(--label))); }
   .metal .money, .miner text { display: none; }
+  #trends { grid-template-columns: minmax(0, 1fr); }
+  #debt { width: calc(100% - 76px); } /* room for a short name, like MIN */
+  .debt-name .short { display: inline; }
+  .debt-name .long { display: none; }
 }

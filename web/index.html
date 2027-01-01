@@ -97,6 +97,40 @@
     </section>
     <div class="grid">
       <section>
+        <h2><span id="debt-title"></span> <small>Five years of debt</small></h2>
+        <p class="muted">Net debt divided by EBITDA. A gap is a year when EBITDA was zero or negative, so there was no ratio.</p>
+        <p class="legend keys"><span><i class="hit-key"></i>Went over 3x</span> <span><i class="safe-key"></i>Never did</span> <span><i class="hollow-key"></i>EBITDA covers part of a year</span></p>
+        <!-- tabindex="-1" so the Tab key goes to each miner, not to the whole chart first -->
+        <svg id="debt" tabindex="-1" role="group" aria-label="Net debt divided by EBITDA for each miner"></svg>
+        <p class="debt-note" id="debt-note"></p>
+      </section>
+      <section>
+        <h2>Room before the limit <small>My estimate</small></h2>
+        <p class="muted">How far EBITDA could fall before each miner reaches its lenders' limit.</p>
+        <p class="legend keys"><span><i class="hit-key"></i>Newest ratio</span> <span><i class="limit-mark"></i>Limit</span> <span><i class="later-mark"></i>Later, lower limit</span></p>
+        <ul id="room"></ul>
+        <small>Lenders use their own definitions, so their ratios can differ from mine. Vale's uses total debt, because its limit does. Evolution doesn't define its ratio, so I assumed it means net debt / EBITDA. <span id="room-date"></span></small>
+        <p class="debt-note" id="room-note"></p>
+      </section>
+      <section>
+        <h2><span id="costs-title"></span> <small>Costs against price</small></h2>
+        <p id="costs-sold"></p>
+        <p class="muted">Room is how far the price could fall before it only covers the cost.</p>
+        <p class="legend keys"><span><i class="cost-dot"></i>Full cost</span> <span><i class="cost-dot hollow"></i>Part of the cost</span> <span><i class="cost-room"></i>Room</span> <span><i class="price-mark"></i>Price, always 100</span></p>
+        <p class="muted">Hollow dots leave out some costs, so the real room is smaller. Only compare rows with the same cost type.</p>
+        <div id="costs"></div>
+        <p id="costs-none"></p>
+        <p class="muted" id="costs-older"></p>
+        <p class="cost-note" id="costs-note"></p>
+      </section>
+      <section>
+        <h2>Is the room growing or shrinking?</h2>
+        <p class="muted">Room each year, one line per miner. It can go below 0%, or above 100% when by-product sales more than cover the cost.</p>
+        <ul id="trends"></ul>
+        <p id="trends-none"></p>
+        <p class="cost-note" id="trends-note"></p>
+      </section>
+      <section>
         <h2 id="commodity-name"></h2>
         <p class="muted" id="commodity-headline"></p>
         <h3 id="output-title"></h3>
