@@ -1118,7 +1118,7 @@ function drawTrends(commodity) {
     const names = column.map((pair, i) => `<svg x="100%"><text class="strong" x="13" y="${heights[i] + 5}">${pair.ticker}</text></svg>`);
     for (const pair of ends.filter((end) => end.year < RECENT)) { // stopped early, so the name goes where it stopped: above the top line, or below any other
       const isTop = lines.flat().every((other) => other.year !== pair.year || other.room <= pair.room);
-      names.push(`<svg x="${x(pair.year)}" y="${y(pair.room) + (isTop ? -7 : 17)}"><text class="strong">${pair.ticker}</text></svg>`);
+      names.push(`<svg x="${x(pair.year)}" y="${y(pair.room) + (isTop ? -7 : 17)}"><text class="strong" x="${isTop ? 0 : -8}">${pair.ticker}</text></svg>`); // a little left, clear of the next dot
     }
     const label = (room) => `<text y="${y(room) - 4}">${room}%</text>`;
     return `<li style="--metal: ${tint(metal)}"><p>${capitalise(metal)}</p>
@@ -1676,6 +1676,13 @@ function start() {
   for (const button of document.querySelectorAll(".more")) {
     shorten(button, true);
     button.addEventListener("click", () => shorten(button, !document.getElementById(button.dataset.list).classList.contains("short")));
+  }
+  for (const button of document.querySelectorAll(".reveal")) {
+    button.addEventListener("click", () => {
+      const open = button.getAttribute("aria-expanded") === "false";
+      button.setAttribute("aria-expanded", open); // industry.css hides everything after a closed one
+      button.textContent = open ? "Hide chart" : "Show chart";
+    });
   }
   matchMedia(PHONE).addEventListener("change", () => { // a tablet turned on its side
     drawDebt();

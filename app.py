@@ -110,12 +110,13 @@ with company_tab:
 
     with breakdown:
         st.subheader("Revenue breakdown")
-        split = pd.DataFrame(load(ticker=ticker, metric=["revenue_share", "revenue_share_calculated"]))  # % of revenue from each commodity
+        split = pd.DataFrame(load(ticker=ticker, metric=["revenue_share", "revenue_share_calculated"]), columns=["commodity", "fiscal_year", "metric", "std_value"])  # % of revenue from each commodity
         split = split.dropna(subset=["std_value"])  # some companies stopped publishing it, so newer years can be empty
         if "revenue_share_calculated" in list(split["metric"]):  # worked out from sales; only South32 and Sandfire need the published one
             split = split[split["metric"] == "revenue_share_calculated"]
         if split.empty:
             st.write("No percentage split published")
+            rest = 100  # so "Sells" below lists what it produces instead
         else:
             split_year = split["fiscal_year"].max()  # the newest year with a split
             split = split[split["fiscal_year"] == split_year]  # one year only, a mix of years wouldn't add up to 100

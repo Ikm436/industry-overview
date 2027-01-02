@@ -52,10 +52,11 @@ body[data-page="industry"] {
 /* Under each picture: "Show all" and "How this works" */
 .foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 16px; }
 .foot details[open] { flex-basis: 100%; }
-.more, .foot summary { display: block; width: fit-content; min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--muted); font: inherit; font-size: 14px; line-height: 30px; cursor: pointer; }
+.more, .reveal, .foot summary { display: block; width: fit-content; min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--muted); font: inherit; font-size: 14px; line-height: 30px; cursor: pointer; }
 .more[hidden] { display: none; }
+@media (min-width: 821px) { .reveal { display: none; } } /* only phones start with some charts closed */
 .foot summary::-webkit-details-marker { display: none; }
-.more:hover, .foot summary:hover { background: var(--raise); color: var(--text); }
+.more:hover, .reveal:hover, .foot summary:hover { background: var(--raise); color: var(--text); }
 #industry-page .foot p { max-width: 70ch; margin-top: 10px; color: var(--muted); font-size: 14px; }
 .foot a { color: inherit; text-underline-offset: 3px; }
 
@@ -302,6 +303,8 @@ body[data-page="industry"] {
   .gr > div { grid-column: 1; }
   #slumps { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 110px; gap: 10px 18px; }
   .rows { grid-auto-rows: auto; }
+  #industry-page .reveal[aria-expanded="false"] ~ * { display: none; } /* a closed chart is only its heading and button */
+  .reveal[aria-expanded="true"] { margin-bottom: 14px; }
   #industry-page .short > :nth-child(n + 5):not(.picked) { display: none; } /* phones start with 4 */
   #industry-page .gr > .client { gap: 6px 24px; }
   #future { height: 250px; }

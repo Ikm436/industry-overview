@@ -189,6 +189,20 @@ def test_sells():
         assert page.tabs[0].markdown[0].value == f":gray[Sells] {sells}"
 
 
+@pytest.mark.parametrize("no_split", [lambda row: False, lambda row: {**row, "std_value": None}])  # no rows at all, then rows with nothing in them
+def test_company_with_no_split(monkeypatch, no_split):  # every company has one today, so take 29Metals' away. The page opens on it
+    def changed(**wanted):
+        rows = load(**wanted)
+        if wanted.get("ticker") != "29M" or "revenue_share" not in wanted["metric"]:
+            return rows
+        return [row for row in map(no_split, rows) if row]
+    monkeypatch.setattr(mining_data, "load", changed)
+    company_tab, _ = open_page().tabs
+    words = [text.value for text in company_tab.markdown]
+    assert "No percentage split published" in words
+    assert ":gray[Sells] Copper, zinc, gold, silver" in words  # what it produces
+
+
 def test_what_a_company_produces():
     page = open_page()
     page.tabs[0].selectbox[0].select("BHP").run()
