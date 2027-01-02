@@ -581,6 +581,15 @@ const FUTURES = 10000;
 const DRAWN = 200; // how many of them the big chart draws
 const SEED = 2027; // the same seed gives the same futures every time
 
+// Five more ways to run the futures. Each changes one thing, to show how much the answer depends on my choices
+const WAYS = [
+  { words: "Shorter blocks, 1 month", block: 1 },
+  { words: "Longer blocks, 24 months", block: 24 },
+  { words: "Keeping the past trend", trend: true },
+  { words: "Only the older half of the prices", to: 0.5 },
+  { words: "Only the newer half of the prices", from: 0.5 },
+];
+
 // Random numbers from 0 to 1 that always come in the same order (a well-known short recipe called mulberry32)
 function randomFrom(seed) {
   return () => {
@@ -592,11 +601,13 @@ function randomFrom(seed) {
 }
 
 // 10,000 made-up five years for one metal. Each is five random blocks of 12 real months in a row, with the metal's average change taken out.
-// Gives the lowest 12-month average in each, compared with the newest 12 real months, and the full line for the ones to draw
-function runFutures(prices) {
+// Gives the lowest 12-month average in each, compared with the newest 12 real months, and the full line for the ones to draw.
+// The options are for WAYS: block is the months in each block, trend keeps the average change in, and from and to pick a part of the changes (0.5 is halfway)
+function runFutures(prices, { block = 12, trend = false, from = 0, to = 1 } = {}) {
   const real = prices.map((row) => row.price);
-  const changes = real.slice(1).map((price, i) => Math.log(price / real[i]));
-  const average = changes.reduce((a, b) => a + b) / changes.length;
+  const all = real.slice(1).map((price, i) => Math.log(price / real[i]));
+  const changes = all.slice(all.length * from, all.length * to); // slice rounds down, so the halves never overlap
+  const average = trend ? 0 : changes.reduce((a, b) => a + b) / changes.length;
   const moves = changes.map((change) => Math.exp(change - average)); // what to multiply the price by each month
   const past = real.slice(-12);
   const start = past.reduce((a, b) => a + b); // the newest 12 months added up
@@ -607,10 +618,10 @@ function runFutures(prices) {
     const months = [...past]; // the first averages still include real months
     const line = [1];
     let total = start;
-    for (let year = 0; year < 5; year++) {
-      const block = Math.floor(random() * (moves.length - 11)); // the month this block starts in
-      for (let month = 0; month < 12; month++) {
-        months.push(months[months.length - 1] * moves[block + month]);
+    while (line.length <= 60) { // line starts with one number, then gets 60 months
+      const first = Math.floor(random() * (moves.length - block + 1)); // the month this block starts in
+      for (let month = 0; month < block && line.length <= 60; month++) { // the last block is cut short if it doesn't fit
+        months.push(months[months.length - 1] * moves[first + month]);
         total += months[months.length - 1] - months[months.length - 13]; // adds the new month and drops the oldest
         line.push(total / start);
       }
@@ -624,7 +635,13 @@ function runFutures(prices) {
 // The client's debt passes the line when the average price is below this part of where it started: 0.75 is a 25% fall
 const clientLine = (margin, debt) => 1 - (margin / 100) * (1 - debt / GUIDE);
 const overLine = (future, line) => (future.lowest.filter((low) => low < line).length / FUTURES) * 100;
-const futureTitle = (commodity, share) => `10,000 futures: ${commodity} goes over ${GUIDE}x in ${share.toFixed(0)}%`;
+const futureTitle = (commodity, share) => `10,000 futures: ${commodity} goes over ${GUIDE}x in about ${share.toFixed(0)}%`;
+
+// "31% to 50%": the lowest and highest of all the ways to run it. "Still 0%" if they are the same
+function rangeWords(shares) {
+  const [low, high] = [Math.min(...shares), Math.max(...shares)].map((share) => share.toFixed(0));
+  return low === high ? `Still ${low}%` : `${low}% to ${high}%`;
+}
 
 // "Silver starts 32% below its 12-month average": why a metal goes over so often. Nothing if it starts less than 10% below
 function startNote(commodity, prices) {
@@ -1410,31 +1427,42 @@ function describeSafe(event) {
   return [chart, safeNote(metals.reduce((a, b) => (far(b) < far(a) ? b : a)), margin)];
 }
 
-const futures = {}; // each metal's 10,000, once they have run
+const futures = {}; // each metal's 10,000, once they have run. others has the same for each of WAYS
 let future = "copper"; // the one in the big chart
 
-// Runs one metal at a time, with a pause after each so the page never freezes
+// Runs every metal once, then again for each of WAYS, with a pause after each run so the page never freezes
 function startFutures() {
-  const waiting = [...HISTORY].sort((a, b) => (b.commodity === future) - (a.commodity === future)); // the one in the big chart first
-  const next = () => {
-    const metal = waiting.shift();
-    if (!metal) return;
+  const metals = [...HISTORY].sort((a, b) => (b.commodity === future) - (a.commodity === future)); // the one in the big chart first
+  const mainRun = (metal) => {
     const run = runFutures(metal.prices);
     const line = (times, month) => `${month} ${futureHeight(times).toFixed(1)}`;
-    futures[metal.commodity] = { ...run, hill: hill(run.lowest), paths: run.lines.map((times) => `<path d="M${times.map(line).join("L")}"/>`).join(""),
+    futures[metal.commodity] = { ...run, others: [], middle: [...run.lowest].sort((a, b) => a - b)[FUTURES / 2], hill: hill(run.lowest), paths: run.lines.map((times) => `<path d="M${times.map(line).join("L")}"/>`).join(""),
       lows: run.lines.map((times) => { const month = times.indexOf(Math.min(...times.slice(1)), 1); return `M${line(times[month], month)}h0`; }).join("") };
     showFutures();
-    setTimeout(next);
+  };
+  const otherRun = (metal, way) => {
+    const { others } = futures[metal.commodity];
+    others.push({ lowest: runFutures(metal.prices, way).lowest }); // not the lines, they would take a lot of memory
+    if (others.length === WAYS.length) showFutures();
+  };
+  const waiting = [...metals.map((metal) => () => mainRun(metal)), ...metals.flatMap((metal) => WAYS.map((way) => () => otherRun(metal, way)))];
+  const next = () => {
+    waiting.shift()();
+    if (waiting.length) setTimeout(next, 20); // milliseconds, enough for the page to answer a tap or a slider
   };
   setTimeout(next);
 }
 
 // "Copper: 4,479 of 10,000 futures go over 3x...", for the hover note and screen readers
 function futureNote(commodity, line) {
-  const { lowest } = futures[commodity];
-  const middle = [...lowest].sort((a, b) => a - b)[FUTURES / 2];
+  const { lowest, middle } = futures[commodity];
   const count = lowest.filter((low) => low < line).length;
   return `${capitalise(commodity)}: ${count.toLocaleString("en")} of 10,000 futures go over ${GUIDE}x, because the average price falls more than ${oneDecimal((1 - line) * 100)}%<small>In the middle future, the lowest point is ${((1 - middle) * 100).toFixed(0)}% below the last 12 months</small>`;
+}
+
+// All six results, one under the other: "Keeping the past trend: 31%"
+function waysNote(shares) {
+  return shares ? `<small>${["As shown", ...WAYS.map((way) => way.words)].map((words, i) => `${words}: ${shares[i].toFixed(0)}%`).join("<br>")}</small>` : "<small>Working out the range</small>";
 }
 
 // Draws the big chart and the seven small hills again for the two sliders and the picked metal
@@ -1445,15 +1473,17 @@ function showFutures() {
   drawSafe(margin, debt);
   const line = clientLine(margin, debt);
   const cut = futureHeight(line);
+  const allShares = (metal) => (metal.others.length < WAYS.length ? null : [metal, ...metal.others].map((run) => overLine(run, line))); // null while the others are still running
 
   for (const button of document.querySelectorAll("#future-metals button")) {
     const metal = futures[button.value];
     button.setAttribute("aria-pressed", button.value === future);
     if (!metal) continue; // still running
     const share = overLine(metal, line);
+    const shares = allShares(metal);
     const shape = `M100 34${metal.hill.map((size, i) => `L${100 - i} ${34 - size * 32}`).join("")}L0 34Z`; // lowest prices on the left
     button.dataset.note = futureNote(button.value, line);
-    button.innerHTML = `<span>${capitalise(button.value)}</span><svg viewBox="0 0 74 34" preserveAspectRatio="none" aria-hidden="true"><path d="${shape}"/><svg width="${100 - cut}" height="34"><path class="over" d="${shape}"/></svg></svg><b>${share.toFixed(0)}%</b>`;
+    button.innerHTML = `<span>${capitalise(button.value)}</span><svg viewBox="0 0 74 34" preserveAspectRatio="none" aria-hidden="true"><path d="${shape}"/><svg width="${100 - cut}" height="34"><path class="over" d="${shape}"/></svg></svg><b>${share.toFixed(0)}%</b><small>${shares ? rangeWords(shares) : "working out the range"}</small>`;
   }
 
   const metal = futures[future];
@@ -1461,13 +1491,14 @@ function showFutures() {
   const share = overLine(metal, line);
   const { price_unit } = MARKETS.find((market) => market.commodity === future);
   const level = metal.start * line;
+  const shares = allShares(metal);
   const guide = (times, words) => `<line class="${times === 1 ? "start" : "zero"}" x2="100%" y1="${futureHeight(times)}%" y2="${futureHeight(times)}%"/><text x="-8" y="${futureHeight(times)}%" dy="5" text-anchor="end">${words}</text>`;
   const lines = `<svg width="66%" height="100%" viewBox="0 0 60 100" preserveAspectRatio="none"><g class="lines">${metal.paths}</g><path class="lows" d="${metal.lows}"/></svg>`;
   const side = `<svg x="69%" width="31%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none"><path class="hill" d="M0 0${metal.hill.map((size, i) => `L${size * 100} ${i}`).join("")}L0 100Z"/></svg>`;
   const chart = document.getElementById("future");
   chart.style.setProperty("--metal", tint(future));
-  chart.dataset.note = futureNote(future, line);
-  chart.setAttribute("aria-label", chart.dataset.note.replace("<small>", ". ").replace("</small>", ""));
+  chart.dataset.note = futureNote(future, line) + waysNote(shares);
+  chart.setAttribute("aria-label", chart.dataset.note.replace(/<small>|<br>/g, ". ").replaceAll("</small>", ""));
   fill("future", `<defs><clipPath id="under-line"><rect y="${cut}%" width="100%" height="${100 - cut}%"/></clipPath>
       <linearGradient id="fade" x2="0" y2="1"><stop stop-color="var(--page)"/><stop offset="1" stop-color="var(--page)" stop-opacity="0"/></linearGradient>
       <filter id="solid" x="-3%" y="-10%" width="106%" height="120%"><feFlood flood-color="var(--page)"/><feComposite in="SourceGraphic"/></filter></defs>
@@ -1479,8 +1510,9 @@ function showFutures() {
     <text class="middle" x="13.2%" y="100%" dy="20">Year 1</text><text class="middle" x="39.6%" y="100%" dy="20">3</text><text x="66%" y="100%" dy="20" text-anchor="end">5</text>
     <text x="100%" y="${futureHeight(1)}%" dy="-8" text-anchor="end">Last 12 months</text>
     <text class="guide-label" x="64%" y="${cut}%" dy="${cut > 60 ? -11 : 22}" text-anchor="end" filter="url(#solid)">Over ${GUIDE}x below ${level.toLocaleString("en", { maximumSignificantDigits: 4 })} ${price_unit.replace(" per ", "/")}</text>
-    <text class="big" x="2%" y="96%">${share.toFixed(0)}%</text>`);
+    <text class="big" x="2%" y="96%">${share.toFixed(0)}%<tspan class="range" dx="10">${shares ? rangeWords(shares) : ""}</tspan></text>`);
   fill("future-title", futureTitle(future, share));
+  fill("future-range", shares ? `${rangeWords(shares)} if I change how it's run` : "working out the range");
 
   const ran = Object.entries(futures).map(([commodity, row]) => ({ commodity, share: overLine(row, line) })).sort((a, b) => b.share - a.share);
   const about = pickedMetal() === "all" ? ran[0].commodity : pickedMetal();

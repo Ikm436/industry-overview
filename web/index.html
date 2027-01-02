@@ -217,6 +217,7 @@
         </div>
         <div style="--s: 8">
           <h3 id="future-title">Running 10,000 futures</h3>
+          <p id="future-range">working out the range</p>
           <p class="key3"><span>Simulated, no trend</span> <span>12-month average price</span> <span><i class="low-key"></i>Lowest point</span></p>
           <svg id="future" role="img" tabindex="0"></svg>
           <div class="foot">
@@ -224,6 +225,7 @@
               <p>Not a forecast. Costs and sales stay the same, and hedges aren't counted. The client is an example, not a real company.</p>
               <p>Each future is five years long, made from five random blocks of 12 real months in a row, with the metal's average price change taken out. The chart draws 200 of them, but the hill and the % count all 10,000. The hill shows how many futures had their lowest point at each level.</p>
               <p>The client goes over 3x when the average price of the last 12 months falls by more than its margin × (1 - debt / 3).</p>
+              <p>The range comes from running it six ways: shorter and longer blocks, keeping the past trend, and using only the older or newer half of the prices. It shows how much the answer depends on my choices. It doesn't cover everything that could happen.</p>
             </details>
           </div>
         </div>

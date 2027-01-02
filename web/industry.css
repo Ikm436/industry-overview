@@ -256,13 +256,17 @@ body[data-page="industry"] {
 #future text { stroke: var(--page); stroke-width: 4px; paint-order: stroke; }
 #industry-page #future .big { fill: var(--red); font-size: 84px; font-weight: 500; letter-spacing: -0.03em; stroke-width: 8px; }
 .low-key { border-radius: 50%; background: var(--grey2); }
-#industry-page #future-metals-why { margin-bottom: 6px; }
+#industry-page #future .range { fill: var(--muted); font-size: 14px; font-weight: 400; letter-spacing: 0; stroke-width: 4px; }
+@media (max-width: 1199px) { #future .range { display: none; } } /* it would cover the lines, and it's under the heading too */
+#industry-page #future-range { margin: -6px 0 10px; color: var(--muted); }
+#industry-page #future-metals-why { min-height: 20px; margin-bottom: 6px; } /* keeps its space, so the page doesn't jump */
 #future-metals { display: grid; gap: 4px; margin: 0 -10px; }
-#future-metals button { display: grid; grid-template-columns: 84px minmax(0, 1fr) 48px; gap: 12px; align-items: center; min-height: 60px; padding: 0 10px; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+#future-metals button { display: grid; grid-template-columns: 84px minmax(0, 1fr) 48px; gap: 0 12px; align-content: center; align-items: center; min-height: 60px; padding: 0 10px; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 #future-metals button:hover { background: var(--soft); }
 #future-metals [aria-pressed="true"] { border-color: var(--grey2); background: var(--soft); }
 #future-metals button > svg { display: block; width: 100%; height: 34px; fill: var(--metal); }
 #future-metals b { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+#future-metals small { grid-column: 2 / -1; color: var(--muted); font-size: 13px; line-height: 16px; text-align: right; }
 
 /* Five years of debt */
 #debt { display: block; width: calc(100% - 182px); margin-left: 32px; overflow: visible; outline: none; } /* the names hang out to the right */
@@ -311,7 +315,7 @@ body[data-page="industry"] {
   .met { stroke-width: 4px; }
   .known, .soon { stroke-width: 1px; }
   #industry-page #future .big { font-size: 56px; }
-  #future-metals button { min-height: 44px; }
+  #future-metals button { min-height: 54px; }
   #future-metals { gap: 0; }
 }
 @media (max-width: 560px) {

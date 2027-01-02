@@ -321,11 +321,24 @@ const last = steady.lines[0][60]; // the newest price against the average of the
 const expectedLast = 12 / Array.from({ length: 12 }, (_, i) => 1.01 ** -i).reduce((a, b) => a + b);
 assert.ok(steady.lines.every((line) => Math.abs(line[60] - expectedLast) < 1e-9) && last > 1.05);
 assert.ok(Math.abs(steady.lines[0][1] - (1 + (expectedLast - expectedLast / 1.01 ** 11) / 12)) < 1e-9); // month 1 drops the oldest real month and adds a new one
+// The other ways to run it. Keeping a trend of 1% a month grows the 12-month average by 1.01 ** 60, whatever the block. Each line is 60 months
+const upThenDown = [...Array(21).keys()].map((i) => 1.01 ** i).concat([...Array(20).keys()].map((i) => 1.01 ** (19 - i))).map((price) => ({ price })); // 20 changes of +1%, then 20 of -1%
+const futureLine = (prices, way) => run(`runFutures(${JSON.stringify(prices)}, ${JSON.stringify(way)}).lines[0]`);
+const growing = Array.from({ length: 40 }, (_, i) => ({ price: 1.01 ** i }));
+for (const block of [1, 12, 24]) {
+  const line = futureLine(growing, { block, trend: true });
+  assert.ok(line.length === 61 && Math.abs(line[60] - 1.01 ** 60) < 1e-9);
+}
+const lastChange = (way) => { const line = futureLine(upThenDown, way); return line[60] / line[59]; };
+for (const [way, change] of [[{ trend: true, to: 0.5 }, 1.01], [{ trend: true, from: 0.5 }, 1 / 1.01], [{ to: 0.5 }, 1], [{ from: 0.5 }, 1]]) assert.ok(Math.abs(lastChange(way) - change) < 1e-9); // each half takes out its own average
+assert.deepEqual([[45, 30.4, 50.7], [0.2, 0, 0.4]].map((shares) => run(`rangeWords(${JSON.stringify(shares)})`)), ["30% to 51%", "Still 0%"]);
+assert.equal(run("waysNote([45, 37, 51, 30.4, 49, 32])").match(/Keeping the past trend: \d+%/)[0], "Keeping the past trend: 30%");
+assert.match(run("waysNote(null)"), /Working out the range/);
 assert.equal(run("clientLine(50, 1.5)"), 0.75); // a 25% fall
 const startsAt = (price) => run(`startNote("gold", ${JSON.stringify([...Array(11).fill(100), price].map((price) => ({ price })))})`);
 assert.deepEqual([startsAt(50), startsAt(90), startsAt(120)], ["Gold starts 48% below its 12-month average", "", ""]); // 50 against an average of 95.8. 90 is only 9% below
 assert.equal(run('startNote("silver", HISTORY.find((metal) => metal.commodity === "silver").prices)'), "Silver starts 31% below its 12-month average");
-assert.equal(run("futureTitle('copper', 44.79)"), "10,000 futures: copper goes over 3x in 45%");
+assert.equal(run("futureTitle('copper', 44.79)"), "10,000 futures: copper goes over 3x in about 45%");
 
 // Then the real ones, within 2 points of numbers worked out separately
 vm.runInContext("const RUNS = Object.fromEntries(HISTORY.map((metal) => [metal.commodity, runFutures(metal.prices)]))", page);
@@ -340,6 +353,14 @@ for (const [metal, share] of Object.entries(expectedOver)) {
 }
 assert.deepEqual(run('runFutures(HISTORY[0].prices).lowest.slice(0, 50)'), run("RUNS[HISTORY[0].commodity].lowest.slice(0, 50)")); // the same every time
 assert.equal(run("RUNS.copper.lowest.length"), 10000);
+// All six ways at a 50% margin and 1.5x debt, within 2 points of numbers worked out separately
+const near = (found, expected, name) => found.forEach((share, i) => assert.ok(Math.abs(share - expected[i]) <= 2, `${name}: ${found}`));
+const expectedRange = { gold: [15, 46], "iron ore": [55, 60], aluminium: [32, 41], nickel: [45, 60], zinc: [30, 40], silver: [80, 91] };
+for (const metal of ["copper", ...Object.keys(expectedRange)]) {
+  const shares = run(`[RUNS["${metal}"], ...WAYS.map((way) => runFutures(HISTORY.find((row) => row.commodity === "${metal}").prices, way))].map((future) => overLine(future, 0.75))`);
+  if (metal === "copper") near(shares, [45, 36, 50, 31, 48, 32], metal);
+  else near([Math.min(...shares), Math.max(...shares)], expectedRange[metal], metal);
+}
 assert.ok(run("hill(RUNS.copper.lowest)").every((size) => size >= 0 && size <= 1));
 
 // Loans made at high prices. Made-up prices first: ten years at 100, one month at 200, then five years that start at `after`

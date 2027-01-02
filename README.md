@@ -23,7 +23,7 @@ Run the tests with `.venv/bin/python -m pytest`.
 
 ## Web version
 
-`web/` has the same two pages in plain HTML, CSS and JavaScript. Its Industry page starts with how many miners would be in trouble if prices fell, with a slider to change the fall, and the miners that need a closer look. It follows your computer's light or dark setting. The two pages also have a business description, revenue by customer location, a map of each company's main mines, circles comparing the size of each metal's world market, ten years of each metal's price compared with its normal level, how often each metal's price has slumped during a 3 or 5 year loan, five years of each company's debt, how close six of them are to their lenders' limits, how far prices could fall before they only cover each miner's costs, 10,000 simulated price futures for an example client, how loans made at high prices turned out, whether each miner's cash flow covers its mine spending, how much debt is safe at a bad price, and when each company's debt falls due. Picking a metal makes every chart and heading about that metal or its miners. On a phone, four of the charts start closed, with only their heading showing. Open `web/index.html` in a browser; there is nothing to install or run.
+`web/` has the same two pages in plain HTML, CSS and JavaScript. Its Industry page starts with how many miners would be in trouble if prices fell, with a slider to change the fall, and the miners that need a closer look. It follows your computer's light or dark setting. The two pages also have a business description, revenue by customer location, a map of each company's main mines, circles comparing the size of each metal's world market, ten years of each metal's price compared with its normal level, how often each metal's price has slumped during a 3 or 5 year loan, five years of each company's debt, how close six of them are to their lenders' limits, how far prices could fall before they only cover each miner's costs, 10,000 simulated price futures for an example client with a range showing how much the answer depends on how they are run, how loans made at high prices turned out, whether each miner's cash flow covers its mine spending, how much debt is safe at a bad price, and when each company's debt falls due. Picking a metal makes every chart and heading about that metal or its miners. On a phone, four of the charts start closed, with only their heading showing. Open `web/index.html` in a browser; there is nothing to install or run.
 
 | File | What it does |
 |---|---|
@@ -89,6 +89,22 @@ An example client, set by two sliders, is tested against 10,000 simulated five-y
 4. The client starts from the average of the newest 12 real months. It goes over 3x when the average falls by more than margin x (1 - debt / 3). At a 50% margin and debt of 1.5x EBITDA, that is 25%.
 
 Costs and sales stay the same, and hedges aren't counted. The random numbers start from a fixed seed (`SEED` in `app.js`), so the results only change when the prices do. The chart draws 200 futures, but the hill and the percentage count all 10,000.
+
+Each metal then runs five more times, changing one thing each time (`WAYS` in `app.js`): 1-month blocks, 24-month blocks, keeping the past trend, only the older half of the price changes, and only the newer half. Each half has its own average taken out. The range is the lowest and highest percentage of all six runs. It shows how much the answer depends on my choices, not everything that could happen.
+
+For a client with a 50% margin and debt of 1.5x EBITDA, using prices up to November 2026:
+
+| Metal | Futures over 3x | Range |
+|---|---|---|
+| Gold | 44% | 17% to 46% |
+| Copper | 45% | 30% to 51% |
+| Iron ore | 58% | 55% to 60% |
+| Aluminium | 39% | 31% to 42% |
+| Nickel | 57% | 45% to 59% |
+| Zinc | 40% | 30% to 40% |
+| Silver | 88% | 80% to 90% |
+
+Most of the changes make the risk look smaller, so the main run is on the cautious side. Gold moves the most, because keeping its past rise makes a deep fall much less likely.
 
 ### How the debt charts work
 
